@@ -2,4 +2,5 @@
     <string name="shorts_title">Shorts</string>
     <string name="shorts_empty">لم يتم العثور على Shorts</string>
     <string name="shorts_failed">تعذّر تحميل Shorts</string>
+    <string name="shorts_like_sign_in">سجّل الدخول من صفحة «أنت» لتسجيل الإعجاب بالفيديوهات.</string>
 </resources>

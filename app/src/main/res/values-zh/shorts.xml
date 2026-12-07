@@ -2,4 +2,5 @@
     <string name="shorts_title">Shorts</string>
     <string name="shorts_empty">未找到 Shorts</string>
     <string name="shorts_failed">无法加载 Shorts</string>
+    <string name="shorts_like_sign_in">在“我”页面登录后即可点赞视频。</string>
 </resources>

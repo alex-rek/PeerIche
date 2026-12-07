@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -144,7 +145,7 @@ import kotlinx.coroutines.launch
                 if (current && !playing) Icon(Icons.Default.PlayArrow, uiText(R.string.resume_playback), Modifier.align(Alignment.Center).size(72.dp), tint = Color.White.copy(alpha = .85f))
                 if (unavailable[key] == true) Text(uiText(R.string.video_unavailable), Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = .6f), RoundedCornerShape(8.dp)).padding(12.dp), color = Color.White)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = .7f))))
-                ShortsOverlay(video, server, later.any { watchLaterKey(it.identity) == watchLaterKey(video.apiId()) }, subscribed(video),
+                ShortsOverlay(video, server, current, later.any { watchLaterKey(it.identity) == watchLaterKey(video.apiId()) }, subscribed(video),
                     onWatchLater = { saved -> scope.launch {
                         try { WatchLaterSync.get(context).setSaved(video, server, !saved) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
                     } },
@@ -160,12 +161,13 @@ import kotlinx.coroutines.launch
     }
 }
 
-@Composable private fun BoxScope.ShortsOverlay(video: Video, server: String, inWatchLater: Boolean, subscribed: Boolean,
+@Composable private fun BoxScope.ShortsOverlay(video: Video, server: String, current: Boolean, inWatchLater: Boolean, subscribed: Boolean,
     onWatchLater: (Boolean) -> Unit, onShare: () -> Unit, onSubscribe: () -> Unit, onChannel: () -> Unit) {
     Column(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 8.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        ShortsLike(video, server, current)
         ShortsAction(if (inWatchLater) Icons.Default.WatchLater else Icons.Outlined.WatchLater, uiText(R.string.watch_later)) { onWatchLater(inWatchLater) }
-        ShortsAction(Icons.Default.Share, uiText(R.string.ui_share_0e2e41), onShare)
+        ShortsAction(Icons.Default.Share, uiText(R.string.ui_share_0e2e41), onClick = onShare)
     }
     Column(Modifier.align(Alignment.BottomStart).fillMaxWidth(0.8f).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,11 +182,68 @@ import kotlinx.coroutines.launch
     }
 }
 
-@Composable private fun ShortsAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+@Composable private fun ShortsAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, description: String = label, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick).padding(4.dp)) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = .35f)), contentAlignment = Alignment.Center) {
-            Icon(icon, label, tint = Color.White)
+            Icon(icon, description, tint = Color.White)
         }
         Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
+
+/**
+ * Like for the account's server, as on the video page: the video is found there and rated there.
+ * Only the video on screen asks the server; without an account the button shows the count and how to sign in.
+ */
+@Composable private fun ShortsLike(video: Video, server: String, current: Boolean) {
+    val context = LocalContext.current
+    val manager = remember(context) { PeerTubeAccounts.get(context) }
+    val accounts by manager.state.collectAsState()
+    val owner = accounts.active?.takeUnless { it.needsLogin }
+    val library = remember(context) { AccountLibraries.get(context) }
+    val scope = rememberCoroutineScope()
+    val key = video.sourceServer(server) + "|" + video.apiId()
+    var resolved by remember(key, owner?.id) { mutableStateOf<Video?>(null) }
+    var rating by remember(key, owner?.id) { mutableStateOf("none") }
+    var counts by remember(key, owner?.id) { mutableStateOf(RatingCounts(video.likes, video.dislikes)) }
+    var busy by remember(key, owner?.id) { mutableStateOf(false) }
+    var error by remember(key, owner?.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(key, owner?.id, current) {
+        val account = owner ?: return@LaunchedEffect
+        if (!current || resolved != null) return@LaunchedEffect
+        busy = true
+        try {
+            val remote = library.resolveVideo(account.id, video, server)
+            rating = library.rating(account.id, remote.apiId())
+            counts = RatingCounts(remote.likes, remote.dislikes)
+            resolved = remote
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { /* The count stays as listed; a tap tries again. */ }
+        finally { busy = false }
+    }
+    val signIn = uiText(R.string.shorts_like_sign_in)
+    val errorText = error?.let { accountErrorText(it) }
+    LaunchedEffect(errorText) { errorText?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() } }
+    fun like() {
+        val account = owner
+        if (account == null) { android.widget.Toast.makeText(context, signIn, android.widget.Toast.LENGTH_LONG).show(); return }
+        if (busy) return
+        busy = true; error = null
+        scope.launch {
+            try {
+                val target = resolved ?: library.resolveVideo(account.id, video, server).also {
+                    rating = library.rating(account.id, it.apiId()); counts = RatingCounts(it.likes, it.dislikes); resolved = it
+                }
+                val previous = rating
+                val next = if (previous == "like") "none" else "like"
+                library.rate(account.id, target.apiId(), next)
+                if (manager.state.value.activeId == account.id) { counts = updatedRatingCounts(counts.likes, counts.dislikes, previous, next); rating = next }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { if (manager.state.value.activeId == account.id) error = accountErrorCode(failure) }
+            finally { busy = false }
+        }
+    }
+    ShortsAction(if (rating == "like") Icons.Default.ThumbUp else Icons.Outlined.ThumbUp, counts.likes.toString(),
+        uiText(R.string.ui_like_95fa84), onClick = ::like)
+}
+

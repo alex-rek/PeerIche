@@ -2,4 +2,5 @@
     <string name="shorts_title">Shorts</string>
     <string name="shorts_empty">לא נמצאו Shorts</string>
     <string name="shorts_failed">לא ניתן לטעון את Shorts</string>
+    <string name="shorts_like_sign_in">התחברו בדף \"אני\" כדי לסמן אהבתי לסרטונים.</string>
 </resources>

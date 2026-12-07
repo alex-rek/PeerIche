@@ -2,4 +2,5 @@
     <string name="shorts_title">Shorts</string>
     <string name="shorts_empty">Shorts bulunamadı</string>
     <string name="shorts_failed">Shorts yüklenemedi</string>
+    <string name="shorts_like_sign_in">Videoları beğenmek için Siz sayfasında oturum açın.</string>
 </resources>

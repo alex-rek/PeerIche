@@ -2,4 +2,5 @@
     <string name="shorts_title">Shorts</string>
     <string name="shorts_empty">Shorts не найдены</string>
     <string name="shorts_failed">Не удалось загрузить Shorts</string>
+    <string name="shorts_like_sign_in">Войдите в аккаунт на странице «Вы», чтобы ставить лайки.</string>
 </resources>

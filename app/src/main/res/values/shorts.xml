@@ -2,4 +2,5 @@
     <string name="shorts_title">Shorts</string>
     <string name="shorts_empty">No Shorts found</string>
     <string name="shorts_failed">Couldn’t load Shorts</string>
+    <string name="shorts_like_sign_in">Sign in on the You page to like videos.</string>
 </resources>

@@ -2,4 +2,5 @@
     <string name="shorts_title">Shorts</string>
     <string name="shorts_empty">Shorts не знайдено</string>
     <string name="shorts_failed">Не вдалося завантажити Shorts</string>
+    <string name="shorts_like_sign_in">Увійдіть в акаунт на сторінці «Ви», щоб ставити вподобання.</string>
 </resources>
