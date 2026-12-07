@@ -65,8 +65,13 @@ import kotlinx.coroutines.launch
         future.addListener({ if (!disposed) runCatching { controller = future.get() } }, ContextCompat.getMainExecutor(context))
         onDispose {
             disposed = true
-            // Leave the shared player as an ordinary player: no repeat, nothing loaded.
-            controller?.let { it.repeatMode = Player.REPEAT_MODE_OFF; it.stop(); it.clearMediaItems() }
+            // Leave the shared player as an ordinary player: no repeat, no fixed quality, nothing loaded.
+            controller?.let {
+                it.repeatMode = Player.REPEAT_MODE_OFF
+                it.trackSelectionParameters = it.trackSelectionParameters.buildUpon()
+                    .setForceHighestSupportedBitrate(false).setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE).build()
+                it.stop(); it.clearMediaItems()
+            }
             controller = null
             MediaController.releaseFuture(future)
             context.stopService(Intent(context, PlaybackService::class.java))
@@ -106,11 +111,19 @@ import kotlinx.coroutines.launch
         if (ready == null) { unavailable[key] = true; return@LaunchedEffect }
         AccountVideoPlayback.grant = null
         player.repeatMode = Player.REPEAT_MODE_ONE
+        // One fixed rendition, the one fetched ahead, so the player reads its start from the Shorts cache.
+        val resolution = ready.shortsResolution(options.quality)
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setMaxVideoSize(resolution ?: Int.MAX_VALUE, Int.MAX_VALUE).setForceHighestSupportedBitrate(resolution != null).build()
+        ShortsCache.use(ready)
         player.setMediaItem(playbackMediaItem(ready, server, options, emptyList(), ""), 0L)
         player.prepare()
         player.play()
         playing = true
-        videos.getOrNull(pager.settledPage + 1)?.let { detailsOf(it) }
+        // Fetch the start of the next video while this one plays, so a swipe starts it without waiting.
+        val next = videos.getOrNull(pager.settledPage + 1)?.let { detailsOf(it) }
+        val nextResolution = next?.shortsResolution(options.quality)
+        if (next != null && nextResolution != null) scope.launch { ShortsCache.prefetch(context, next, nextResolution) }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { "${videos[it].sourceServer(server)}|${videos[it].apiId()}" }) { page ->

@@ -59,7 +59,7 @@ class PlaybackService : MediaSessionService() {
                 else spec.withUri(android.net.Uri.parse(kotlinx.coroutines.runBlocking { grant.resolve(spec.uri.toString()) }))
             })
         val player = ExoPlayer.Builder(this).setSeekBackIncrementMs(settings.seekSeconds * 1000L)
-            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSource))
+            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(ShortsCache.dataSourceFactory(this, dataSource)))
             .setSeekForwardIncrementMs(settings.seekSeconds * 1000L).build().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                     .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)

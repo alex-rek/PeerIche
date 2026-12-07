@@ -33,4 +33,30 @@ class ShortsTest {
         assertEquals(listOf("l"), selectShorts(Result.success(listOf(video("l"))), Result.failure(Exception("down")), "https://a.org").map { it.uuid })
         assertThrows(Exception::class.java) { selectShorts(Result.failure(Exception("a")), Result.failure(Exception("b")), "https://a.org") }
     }
+
+    @Test fun shortsUseOneRenditionWithinTheQualityLimit() {
+        fun file(height: Int, video: Boolean? = true) = VideoFile(fileUrl = "https://a.org/hls/x/$height-fragmented.mp4", resolution = Resolution(height), hasVideo = video)
+        val hls = StreamingPlaylist("https://a.org/hls/x/master.m3u8", listOf(file(0, false), file(360), file(720), file(1080)))
+        val short = video("a").copy(streamingPlaylists = listOf(hls))
+        assertEquals(720, short.shortsResolution(0))
+        assertEquals(1080, short.shortsResolution(1080))
+        assertEquals(360, short.shortsResolution(480))
+        assertEquals(360, short.shortsResolution(240))
+        assertEquals(null, video("b").shortsResolution(0))
+        assertEquals(listOf("https://a.org/hls/x/0-fragmented.mp4", "https://a.org/hls/x/720-fragmented.mp4"),
+            short.shortsPrefetchFiles(720).map { it.first })
+    }
+
+    @Test fun variantPlaylistsAreReadFromTheMasterPlaylist() {
+        val master = """
+            #EXTM3U
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",URI="a-0.m3u8"
+            #EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=360x640,AUDIO="audio"
+            b-360.m3u8
+            #EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=720x1280
+            https://cdn.org/c-720.m3u8
+        """.trimIndent()
+        assertEquals(listOf("https://a.org/hls/x/a-0.m3u8", "https://a.org/hls/x/b-360.m3u8", "https://cdn.org/c-720.m3u8"),
+            hlsVariantPlaylists("https://a.org/hls/x/master.m3u8", master))
+    }
 }
