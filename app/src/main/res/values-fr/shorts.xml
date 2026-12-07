@@ -1,0 +1,5 @@
+<resources>
+    <string name="shorts_title">Shorts</string>
+    <string name="shorts_empty">Aucun Short trouvé</string>
+    <string name="shorts_failed">Impossible de charger les Shorts</string>
+</resources>

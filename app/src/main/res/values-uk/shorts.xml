@@ -1,0 +1,5 @@
+<resources>
+    <string name="shorts_title">Shorts</string>
+    <string name="shorts_empty">Shorts не знайдено</string>
+    <string name="shorts_failed">Не вдалося завантажити Shorts</string>
+</resources>

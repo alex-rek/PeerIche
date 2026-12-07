@@ -1,0 +1,5 @@
+<resources>
+    <string name="shorts_title">Shorts</string>
+    <string name="shorts_empty">Shorts bulunamadı</string>
+    <string name="shorts_failed">Shorts yüklenemedi</string>
+</resources>

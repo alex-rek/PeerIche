@@ -36,8 +36,8 @@ internal fun tabletColumns(widthDp: Int): Int = if (widthDp >= 1100) 3 else 2
                     else -> R.drawable.ic_nav_you
                 }
                 Surface(onClick = { onNavigate(destination) }, shape = MaterialTheme.shapes.medium,
-                    color = if (page == destination || (destination == "Home" && page in listOf("Server", "Live"))) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-                    contentColor = if (page == destination || (destination == "Home" && page in listOf("Server", "Live"))) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface) {
+                    color = if (page == destination || (destination == "Home" && page in listOf("Shorts", "Server", "Live"))) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                    contentColor = if (page == destination || (destination == "Home" && page in listOf("Shorts", "Server", "Live"))) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (destination == "You") AccountNavigationIcon(avatar)
                         else Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))

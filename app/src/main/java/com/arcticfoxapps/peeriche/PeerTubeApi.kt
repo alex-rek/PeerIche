@@ -58,7 +58,9 @@ data class Video(
     val isLive: Boolean = false, val state: VideoState? = null, val commentsEnabled: Boolean = true,
     val comments: Int? = null, val likes: Long = 0, val dislikes: Long = 0,
     val playbackAccountId: String? = null, val downloadEnabled: Boolean = true,
-    val tags: List<String>? = null, val category: VideoCategory? = null, val language: VideoLanguage? = null
+    val tags: List<String>? = null, val category: VideoCategory? = null, val language: VideoLanguage? = null,
+    /** Width / height; PeerTube 6+ reports it, so vertical videos are below 1. */
+    val aspectRatio: Float? = null
 ) {
     fun sourceServer(fallback: String): String {
         val urlHost = runCatching { java.net.URI(url).takeIf { it.scheme == "https" || it.scheme == "http" }?.host }.getOrNull()
@@ -169,6 +171,12 @@ interface SepiaApi {
         @Query("start") start: Int = 0, @Query("count") count: Int = 100, @Query("sort") sort: String = "-createdAt",
         @Query("nsfw") nsfw: String = "false", @Query("isLive") isLive: Boolean = false
     ): VideoPage
+    /** Short videos from the whole index; Sepia Search filters by duration without a search term. */
+    @GET("api/v1/search/videos") suspend fun shortVideos(
+        @Query("durationMax") durationMax: Int, @Query("languageOneOf") languages: List<String>? = null,
+        @Query("start") start: Int = 0, @Query("count") count: Int = 100, @Query("sort") sort: String = "-createdAt",
+        @Query("nsfw") nsfw: String = "false", @Query("isLive") isLive: Boolean = false
+    ): VideoPage
 }
 interface PeerSeekApi {
     @GET("v1/search") suspend fun search(@Query("q") query: String, @Query("sort") sort: String = "relevance", @Query("page") page: Int = 1, @Query("size") size: Int = 30): PeerSeekPage
@@ -262,6 +270,27 @@ object PeerTubeClients {
                     .awaitAll().flatten()
             }
         }, SEPIA_ORIGIN).take(60)
+    /**
+     * Shorts: vertical videos up to [SHORTS_MAX_SECONDS]. The active server's own come first, then the
+     * Sepia Search index (recently indexed, at most three per server). Either source may fail alone.
+     */
+    suspend fun shorts(server: String, languages: Set<String>, sensitive: Boolean): List<Video> = coroutineScope {
+        suspend fun attempt(block: suspend () -> List<Video>): Result<List<Video>> =
+            try { Result.success(block()) } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (error: Exception) { Result.failure(error) }
+        val nsfw = sensitiveContentFilter(sensitive)
+        val local = async { attempt {
+            if (server.isBlank()) emptyList() else server(server).videos(sort = "-publishedAt", count = 100, isLive = false, nsfw = nsfw).data
+        } }
+        val global = async { attempt {
+            languageFirst(SEPIA_ORIGIN, languages, limit = 400) { filter ->
+                coroutineScope {
+                    listOf(0, 100).map { start -> async { sepia.shortVideos(SHORTS_MAX_SECONDS, filter, start = start, nsfw = nsfw).data } }
+                        .awaitAll().flatten()
+                }
+            }
+        } }
+        selectShorts(local.await(), global.await(), server)
+    }
     suspend fun home(server: String, languages: Set<String> = emptySet(), sensitive: Boolean = false) =
         languageFirst(server, languages) { server(server).videos(sort = "-publishedAt", count = 30, isLive = false, nsfw = sensitiveContentFilter(sensitive), languages = it).data }
     suspend fun popular(server: String, languages: Set<String> = emptySet(), sensitive: Boolean = false) =
@@ -345,6 +374,19 @@ object PeerTubeClients {
 }
 
 internal const val SEPIA_ORIGIN = "https://sepiasearch.org"
+internal const val SHORTS_MAX_SECONDS = 90
+private const val SHORTS_LIMIT = 60
+
+/** A short: a finished, vertical video of at most [SHORTS_MAX_SECONDS]. Videos without an aspect ratio are left out. */
+internal fun Video.isShort(): Boolean = !isLive && duration in 1L..SHORTS_MAX_SECONDS.toLong() && (aspectRatio ?: 0f).let { it > 0f && it < 0.95f }
+
+/** Active server first, then the index with few videos per server; fails only if both sources failed. */
+internal fun selectShorts(local: Result<List<Video>>, global: Result<List<Video>>, server: String): List<Video> {
+    if (local.isFailure && global.isFailure) throw global.exceptionOrNull()!!
+    val own = local.getOrDefault(emptyList()).filter { it.isShort() }
+    val index = capPerServer(global.getOrDefault(emptyList()).filter { it.isShort() }, SEPIA_ORIGIN)
+    return deduplicateVideos(own + index, server).take(SHORTS_LIMIT)
+}
 
 /** Keeps at most [max] videos from each source server, so one busy server cannot fill a global list. */
 internal fun capPerServer(videos: List<Video>, fallbackServer: String, max: Int = 3): List<Video> {

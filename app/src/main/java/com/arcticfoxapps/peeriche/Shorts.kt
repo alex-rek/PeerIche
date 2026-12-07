@@ -1,0 +1,177 @@
+package com.arcticfoxapps.peeriche
+
+import android.content.ComponentName
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.WatchLater
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+/**
+ * The Shorts section behind the feed: the first video starts by itself, so this shows only loading,
+ * or why nothing plays, with a way to try again.
+ */
+@Composable internal fun ShortsPage(busy: Boolean, failed: Boolean, onRetry: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (busy) CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(uiText(if (failed) R.string.shorts_failed else R.string.shorts_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = onRetry) { Text(uiText(R.string.retry)) }
+        }
+    }
+}
+
+/**
+ * Full-screen vertical feed. Uses the app's playback service, so History, account views and positions
+ * behave as for any video. Each video repeats until the next one is chosen with a swipe.
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable internal fun ShortsFeed(videos: List<Video>, start: Int, server: String,
+    subscribed: (Video) -> Boolean, onSubscribe: (Video) -> Unit, onChannel: (Video) -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val options by AppPreferences.get(context).options.collectAsState()
+    val scope = rememberCoroutineScope()
+    var controller by remember { mutableStateOf<MediaController?>(null) }
+    DisposableEffect(context) {
+        val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, PlaybackService::class.java))).buildAsync()
+        var disposed = false
+        future.addListener({ if (!disposed) runCatching { controller = future.get() } }, ContextCompat.getMainExecutor(context))
+        onDispose {
+            disposed = true
+            // Leave the shared player as an ordinary player: no repeat, nothing loaded.
+            controller?.let { it.repeatMode = Player.REPEAT_MODE_OFF; it.stop(); it.clearMediaItems() }
+            controller = null
+            MediaController.releaseFuture(future)
+            context.stopService(Intent(context, PlaybackService::class.java))
+        }
+    }
+    // The cover shows until the video's first frame, then the letterbox stays black.
+    var renderedKey by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(controller) {
+        val player = controller
+        val listener = object : Player.Listener {
+            override fun onRenderedFirstFrame() { renderedKey = player?.currentMediaItem?.mediaId }
+        }
+        player?.addListener(listener)
+        onDispose { player?.removeListener(listener) }
+    }
+    BackHandler(onBack = onClose)
+    val pager = rememberPagerState(initialPage = start.coerceIn(0, (videos.size - 1).coerceAtLeast(0))) { videos.size }
+    val details = remember { mutableStateMapOf<String, Video>() }
+    val unavailable = remember { mutableStateMapOf<String, Boolean>() }
+    var playing by remember { mutableStateOf(true) }
+    val later by remember(context) { PeerIcheDatabase.get(context).library().observe(WATCH_LATER) }.collectAsState(emptyList())
+    suspend fun detailsOf(video: Video): Video? {
+        val key = video.sourceServer(server) + "|" + video.apiId()
+        details[key]?.let { return it }
+        return try { downloadVideoDetails(context, video, server).takeIf { it.playableUrl() != null }?.also { details[key] = it } }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { null }
+    }
+    // Play the page the user settled on; fetch the next one's details meanwhile so its start is quicker.
+    LaunchedEffect(controller, pager.settledPage) {
+        val player = controller ?: return@LaunchedEffect
+        val video = videos.getOrNull(pager.settledPage) ?: return@LaunchedEffect
+        val key = video.sourceServer(server) + "|" + video.apiId()
+        player.pause()
+        renderedKey = null
+        val ready = detailsOf(video)
+        if (ready == null) { unavailable[key] = true; return@LaunchedEffect }
+        AccountVideoPlayback.grant = null
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.setMediaItem(playbackMediaItem(ready, server, options, emptyList(), ""), 0L)
+        player.prepare()
+        player.play()
+        playing = true
+        videos.getOrNull(pager.settledPage + 1)?.let { detailsOf(it) }
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { "${videos[it].sourceServer(server)}|${videos[it].apiId()}" }) { page ->
+            val video = videos[page]
+            val key = video.sourceServer(server) + "|" + video.apiId()
+            val current = page == pager.settledPage
+            Box(Modifier.fillMaxSize().clickable {
+                val player = controller ?: return@clickable
+                if (player.isPlaying) { player.pause(); playing = false } else { player.play(); playing = true }
+            }) {
+                if (!(current && renderedKey == key)) VideoThumbnail(video, server, Modifier.fillMaxSize())
+                if (current && controller != null) AndroidView(factory = { PlayerView(it).apply {
+                    useController = false
+                    setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setKeepContentOnPlayerReset(false)
+                } }, update = { it.player = controller }, onRelease = { it.player = null }, modifier = Modifier.fillMaxSize())
+                if (current && !playing) Icon(Icons.Default.PlayArrow, uiText(R.string.resume_playback), Modifier.align(Alignment.Center).size(72.dp), tint = Color.White.copy(alpha = .85f))
+                if (unavailable[key] == true) Text(uiText(R.string.video_unavailable), Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = .6f), RoundedCornerShape(8.dp)).padding(12.dp), color = Color.White)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = .7f))))
+                ShortsOverlay(video, server, later.any { watchLaterKey(it.identity) == watchLaterKey(video.apiId()) }, subscribed(video),
+                    onWatchLater = { saved -> scope.launch {
+                        try { WatchLaterSync.get(context).setSaved(video, server, !saved) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+                    } },
+                    onShare = {
+                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, video.shareText(server)), null))
+                    },
+                    onSubscribe = { onSubscribe(video) }, onChannel = { onChannel(video) })
+            }
+        }
+        IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.statusBars).padding(4.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, uiText(R.string.ui_back_02b74f), tint = Color.White)
+        }
+    }
+}
+
+@Composable private fun BoxScope.ShortsOverlay(video: Video, server: String, inWatchLater: Boolean, subscribed: Boolean,
+    onWatchLater: (Boolean) -> Unit, onShare: () -> Unit, onSubscribe: () -> Unit, onChannel: () -> Unit) {
+    Column(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 8.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        ShortsAction(if (inWatchLater) Icons.Default.WatchLater else Icons.Outlined.WatchLater, uiText(R.string.watch_later)) { onWatchLater(inWatchLater) }
+        ShortsAction(Icons.Default.Share, uiText(R.string.ui_share_0e2e41), onShare)
+    }
+    Column(Modifier.align(Alignment.BottomStart).fillMaxWidth(0.8f).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, bottom = 24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(video.channel?.displayName ?: video.account?.displayName.orEmpty(), Modifier.weight(1f, fill = false).clickable(enabled = video.channel?.name != null, onClick = onChannel),
+                color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (video.channel?.name != null) TextButton(onClick = onSubscribe, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                Text(uiText(if (subscribed) R.string.ui_subscribed_b31c7d else R.string.ui_subscribe_7a95fd), fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Text(translatedMetadata(video.name), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+        Text(video.sourceServer(server).removePrefix("https://"), color = Color.White.copy(alpha = .7f), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable private fun ShortsAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick).padding(4.dp)) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = .35f)), contentAlignment = Alignment.Center) {
+            Icon(icon, label, tint = Color.White)
+        }
+        Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}

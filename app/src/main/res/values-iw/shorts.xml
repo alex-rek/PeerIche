@@ -1,0 +1,5 @@
+<resources>
+    <string name="shorts_title">Shorts</string>
+    <string name="shorts_empty">לא נמצאו Shorts</string>
+    <string name="shorts_failed">לא ניתן לטעון את Shorts</string>
+</resources>

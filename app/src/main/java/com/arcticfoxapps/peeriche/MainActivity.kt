@@ -241,6 +241,19 @@ class MainActivity : ComponentActivity() {
     var searchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var searchGeneration by remember { mutableIntStateOf(0) }
     var recommendedVideos by remember { mutableStateOf(emptyList<Video>()) }
+    var shortsVideos by remember { mutableStateOf(emptyList<Video>()) }
+    var shortsReload by remember { mutableIntStateOf(0) }
+    var shortsBusy by remember { mutableStateOf(false) }
+    var shortsError by remember { mutableStateOf(false) }
+    /** What the shown Shorts were loaded for, so returning to the section does not fetch them again. */
+    var shortsLoadedFor by remember { mutableStateOf<List<Any>?>(null) }
+    /** Opening the section starts the first video at once; the section itself only shows loading or why nothing plays. */
+    var shortsAutoStarted by remember { mutableStateOf(false) }
+    /** The section Shorts were opened from: closing the feed goes back there. */
+    var shortsReturnPage by rememberSaveable { mutableStateOf("Home") }
+    LaunchedEffect(page) { if (page != "Shorts") shortsAutoStarted = false }
+    /** The open Shorts feed: its videos as shown in the section, and the one to start with. */
+    var shortsFeed by remember { mutableStateOf<Pair<List<Video>, Int>?>(null) }
     var recommendationsUseHistory by remember { mutableStateOf(false) }
     var subscriptionFeed by remember { mutableStateOf(emptyList<Video>()) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -511,6 +524,7 @@ class MainActivity : ComponentActivity() {
     }
     fun navigateTo(destination: String) {
         val same = page == destination
+        if (destination == "Shorts" && !same) shortsReturnPage = page.takeUnless { it == "Create" } ?: "Home"
         cancelCollection()
         page = destination
         channelVideosMode = false; channelDirectoryServer = null; channelVideosParentServer = null; error = null
@@ -674,6 +688,16 @@ class MainActivity : ComponentActivity() {
             if (page == "Subscriptions") loadSubscriptions()
         }
     }
+    // Shorts are fetched only when their section is opened, and again only when what they depend on changes.
+    val shortsKey = listOf(server, homeLanguages, options.allowSensitive(), proxyRevision, shortsReload)
+    LaunchedEffect(page == "Shorts", shortsKey) {
+        if (page != "Shorts" || server.isBlank() || shortsLoadedFor == shortsKey) return@LaunchedEffect
+        shortsBusy = true; shortsError = false
+        try { shortsVideos = PeerTubeClients.shorts(server, homeLanguages, options.allowSensitive()); shortsLoadedFor = shortsKey }
+        catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+        catch (_: Exception) { shortsError = true }
+        finally { shortsBusy = false }
+    }
     LaunchedEffect(page, server, options.allowSensitive(), proxyRevision) {
         browseGeneration++
         browseJob?.cancel()
@@ -777,7 +801,7 @@ class MainActivity : ComponentActivity() {
                         "Create" -> R.drawable.ic_nav_create to R.string.create
                         else -> R.drawable.ic_nav_you to R.string.you
                     }
-                    NavigationBarItem(selected = page == destination || (destination == "Home" && page in listOf("Server", "Live")), onClick = {
+                    NavigationBarItem(selected = page == destination || (destination == "Home" && page in listOf("Shorts", "Server", "Live")), onClick = {
                         if (destination == "Create") closePlayer()
                         navigateTo(destination)
                     }, icon = { if (destination == "You") AccountNavigationIcon(navigationAvatar) else Icon(painterResource(iconId), stringResource(labelId)) }, label = { Text(stringResource(labelId), fontWeight = if (page == destination) FontWeight.SemiBold else FontWeight.Normal) })
@@ -819,10 +843,10 @@ class MainActivity : ComponentActivity() {
                 }
                 if (!showVideo) {
                     FeedPanel(wideLayout || feedPanelsVisible, top = true) { Column {
-                    if (page in listOf("Home", "Server", "Live", "Subscriptions") || (page == "You" && youSection == YouSection.Playlists)) {
+                    if (page in listOf("Home", "Shorts", "Server", "Live", "Subscriptions") || (page == "You" && youSection == YouSection.Playlists)) {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            listOf("Home" to R.string.home, "Server" to R.string.on_server, "Live" to R.string.live_now, "Subscriptions" to R.string.subscriptions).forEach { (destination, label) ->
+                            listOf("Home" to R.string.home, "Shorts" to R.string.shorts_title, "Server" to R.string.on_server, "Live" to R.string.live_now, "Subscriptions" to R.string.subscriptions).forEach { (destination, label) ->
                                 FilterChip(selected = page == destination, onClick = {
                                     navigateTo(destination)
                                 }, label = { Text(stringResource(label), maxLines = 1) })
@@ -852,7 +876,7 @@ class MainActivity : ComponentActivity() {
                             if (serverSubscriptions) { loadAccountFeed(); selectedAccount?.let { scope.launch { accountLibrary.refresh(it.id) } } }
                             else loadSubscriptions()
                         })
-                    if (server.isBlank() && page in listOf("Home", "Server", "Live", "Search")) {
+                    if (server.isBlank() && page in listOf("Home", "Shorts", "Server", "Live", "Search")) {
                         Text(uiText(if (automaticFailed) R.string.server_auto_failed else R.string.server_auto_checking), Modifier.padding(16.dp))
                         if (automaticFailed) TextButton(onClick = { automaticRetry++ }) { Text(stringResource(R.string.retry)) }
                     }
@@ -897,6 +921,17 @@ class MainActivity : ComponentActivity() {
                     val homeFollowing = (if (options.homeContent != "recommended") emptyList() else if (serverSubscriptions) accountFeed else subscriptionFeed).forHome()
                     // Preferred video languages go first; subscriptions are kept as they are.
                     val homeRecommended = recommendedVideos.forHome().preferVideoLanguages(homeLanguages)
+                    // Watched Shorts leave the section; an open feed keeps its own copy, so nothing disappears mid-swipe.
+                    val watchedShorts = remember(historyRows) { historyRows.map { historyKey(it.identity) }.toSet() }
+                    val visibleShorts = shortsVideos.withSensitivePolicy(options.allowSensitive()).withoutHiddenChannels(hiddenChannels + blockedChannels, server)
+                        .filterNot { it.sourceServer(server) + "|" + it.apiId() in hiddenVideos || it.apiId().lowercase() in watchedShorts }
+                    LaunchedEffect(page, visibleShorts.isNotEmpty()) {
+                        if (page == "Shorts" && !shortsAutoStarted && shortsFeed == null && visibleShorts.isNotEmpty()) {
+                            shortsAutoStarted = true
+                            closePlayer()
+                            shortsFeed = visibleShorts to 0
+                        }
+                    }
                     val homeRecent = homeVideos.forHome().let { if (options.homeContent == "channel") it else it.preferVideoLanguages(homeLanguages) }
                     // Saved favourites and history are the user's own picks; every fetched feed follows the sensitive-content rule.
                     val visibleVideos = when (page) {
@@ -912,7 +947,7 @@ class MainActivity : ComponentActivity() {
                         }
                         else -> videos
                     }.withoutHiddenChannels(blockedChannels, server)
-                    val showFeedStatus = page !in listOf("You", "Create") || (youSection == YouSection.Channels && (channelVideosMode || channelDirectoryServer != null))
+                    val showFeedStatus = page !in listOf("You", "Create", "Shorts") || (youSection == YouSection.Channels && (channelVideosMode || channelDirectoryServer != null))
                     val serverSubscriptionFeed = page == "Subscriptions" && serverSubscriptions
                     if (showFeedStatus && (if (serverSubscriptionFeed) accountFeedBusy else if (browsingFeed) browseBusy else busy)) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp), color = colors.primary, trackColor = colors.surface)
                     if (serverSubscriptionFeed && accountFeedError != null) {
@@ -930,6 +965,8 @@ class MainActivity : ComponentActivity() {
                     if (page == "Create") {
                         CreatePage(initialLiveUuid = creationLiveUuid, onLiveConsumed = { creationLiveUuid = null }, mode = creationMode, onMode = { creationMode = it }, wide = wideLayout,
                             onClose = { navigateTo("Home") }, onVideos = { navigateTo("You"); openYouSection(YouSection.Videos) })
+                    } else if (page == "Shorts") {
+                        ShortsPage(busy = shortsBusy || visibleShorts.isNotEmpty(), failed = shortsError, onRetry = { shortsReload++ })
                     } else if (page == "You" && youSection == YouSection.Menu) {
                         YouPage(server, onOpenSection = ::openYouSection, onSettings = { settingsSection = null; settingsOpen = true },
                             onAccountServer = { host -> scope.launch { useAccountServer(context, host) } },
@@ -1046,6 +1083,22 @@ class MainActivity : ComponentActivity() {
         }
         }
         if (floatingPlayer && selectedVideo != null && !loadingVideo) FloatingVideoPlayer(selectedVideo!!, server, ::expandPlayer, ::closePlayer)
+        shortsFeed?.let { (feed, start) ->
+            ShortsFeed(feed, start, server,
+                subscribed = { video -> effectiveSubscriptions.any { it.identity == video.subscriptionIdentity(server) } },
+                onSubscribe = { video -> toggleCurrentVideoSubscription(video) },
+                onChannel = { video ->
+                    runCatching { video.accountChannelHandle(server) }.getOrNull()?.let { handle ->
+                        shortsFeed = null
+                        openChannelVideos(PeerTubeChannel(video.channel?.displayName.orEmpty(), handle.substringBeforeLast('@'), handle.substringAfterLast('@')))
+                    }
+                },
+                onClose = {
+                    shortsFeed = null
+                    // Leave the section the way it was entered; the previous section keeps its state and scroll.
+                    if (page == "Shorts") page = shortsReturnPage
+                })
+        }
         }
         accountActionError?.let { reason -> AlertDialog(onDismissRequest = { accountActionError = null },
             text = { Text(accountErrorText(reason)) }, confirmButton = { TextButton(onClick = { accountActionError = null }) { Text("OK") } }) }

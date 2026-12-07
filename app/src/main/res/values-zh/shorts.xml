@@ -1,0 +1,5 @@
+<resources>
+    <string name="shorts_title">Shorts</string>
+    <string name="shorts_empty">未找到 Shorts</string>
+    <string name="shorts_failed">无法加载 Shorts</string>
+</resources>
