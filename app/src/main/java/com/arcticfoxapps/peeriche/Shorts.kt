@@ -33,6 +33,7 @@ import androidx.media3.session.SessionToken
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -80,10 +81,22 @@ import kotlinx.coroutines.launch
     }
     // The cover shows until the video's first frame, then the letterbox stays black.
     var renderedKey by remember { mutableStateOf<String?>(null) }
+    /** Videos whose details or stream failed, by key; the page then shows why, with Retry. */
+    val unavailable = remember { mutableStateMapOf<String, Boolean>() }
     DisposableEffect(controller) {
         val player = controller
         val listener = object : Player.Listener {
-            override fun onRenderedFirstFrame() { renderedKey = player?.currentMediaItem?.mediaId }
+            // The controller learns of frames after the fact: a "first frame" may be the previous video's last one,
+            // redrawn on the new page's surface. Only a ready player has really drawn the current video.
+            override fun onRenderedFirstFrame() {
+                if (player?.playbackState == Player.STATE_READY) renderedKey = player.currentMediaItem?.mediaId
+            }
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) renderedKey = player?.currentMediaItem?.mediaId
+            }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                player?.currentMediaItem?.mediaId?.let { unavailable[it] = true }
+            }
         }
         player?.addListener(listener)
         onDispose { player?.removeListener(listener) }
@@ -91,23 +104,30 @@ import kotlinx.coroutines.launch
     BackHandler(onBack = onClose)
     val pager = rememberPagerState(initialPage = start.coerceIn(0, (videos.size - 1).coerceAtLeast(0))) { videos.size }
     val details = remember { mutableStateMapOf<String, Video>() }
-    val unavailable = remember { mutableStateMapOf<String, Boolean>() }
     var playing by remember { mutableStateOf(true) }
+    var retry by remember { mutableIntStateOf(0) }
     val later by remember(context) { PeerIcheDatabase.get(context).library().observe(WATCH_LATER) }.collectAsState(emptyList())
     suspend fun detailsOf(video: Video): Video? {
         val key = video.sourceServer(server) + "|" + video.apiId()
         details[key]?.let { return it }
-        return try { downloadVideoDetails(context, video, server).takeIf { it.playableUrl() != null }?.also { details[key] = it } }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { null }
+        // A second attempt covers a brief network drop, which is common while swiping on mobile data.
+        repeat(2) { attempt ->
+            try { return downloadVideoDetails(context, video, server).takeIf { it.playableUrl() != null }?.also { details[key] = it } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { if (attempt == 0) delay(1_000) }
+        }
+        return null
     }
     // Play the page the user settled on; fetch the next one's details meanwhile so its start is quicker.
-    LaunchedEffect(controller, pager.settledPage) {
+    LaunchedEffect(controller, pager.settledPage, retry) {
         val player = controller ?: return@LaunchedEffect
         val video = videos.getOrNull(pager.settledPage) ?: return@LaunchedEffect
         val key = video.sourceServer(server) + "|" + video.apiId()
-        player.pause()
+        // Unload the previous video at once, so neither its last frame nor its sound stays on this page.
+        player.stop()
+        player.clearMediaItems()
         renderedKey = null
+        unavailable.remove(key)
         val ready = detailsOf(video)
         if (ready == null) { unavailable[key] = true; return@LaunchedEffect }
         AccountVideoPlayback.grant = null
@@ -135,16 +155,24 @@ import kotlinx.coroutines.launch
                 val player = controller ?: return@clickable
                 if (player.isPlaying) { player.pause(); playing = false } else { player.play(); playing = true }
             }) {
-                if (!(current && renderedKey == key)) VideoThumbnail(video, server, Modifier.fillMaxSize())
-                if (current && controller != null) AndroidView(factory = { PlayerView(it).apply {
+                if (current && controller != null && unavailable[key] != true) AndroidView(factory = { PlayerView(it).apply {
                     useController = false
                     setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     setKeepContentOnPlayerReset(false)
                 } }, update = { it.player = controller }, onRelease = { it.player = null }, modifier = Modifier.fillMaxSize())
-                if (current && !playing) Icon(Icons.Default.PlayArrow, uiText(R.string.resume_playback), Modifier.align(Alignment.Center).size(72.dp), tint = Color.White.copy(alpha = .85f))
-                if (unavailable[key] == true) Text(uiText(R.string.video_unavailable), Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = .6f), RoundedCornerShape(8.dp)).padding(12.dp), color = Color.White)
+                // The cover lies over the video surface until this video's own first frame: the surface may still
+                // hold the previous video's last frame while the next one loads.
+                if (!(current && renderedKey == key)) VideoThumbnail(video, server, Modifier.fillMaxSize().background(Color.Black))
+                if (current && !playing && unavailable[key] != true) Icon(Icons.Default.PlayArrow, uiText(R.string.resume_playback), Modifier.align(Alignment.Center).size(72.dp), tint = Color.White.copy(alpha = .85f))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = .7f))))
+                if (unavailable[key] == true) Column(Modifier.align(Alignment.Center).padding(horizontal = 24.dp)
+                    .background(Color.Black.copy(alpha = .7f), RoundedCornerShape(12.dp)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(uiText(R.string.video_unavailable), color = Color.White)
+                    if (current) TextButton(onClick = { retry++ }, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                        Text(uiText(R.string.retry), fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 ShortsOverlay(video, server, current, later.any { watchLaterKey(it.identity) == watchLaterKey(video.apiId()) }, subscribed(video),
                     onWatchLater = { saved -> scope.launch {
                         try { WatchLaterSync.get(context).setSaved(video, server, !saved) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
