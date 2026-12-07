@@ -3,6 +3,8 @@ package com.arcticfoxapps.peeriche
 import android.content.ComponentName
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +38,9 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** How long a Short's cover takes to fade into the playing video. */
+private const val SHORTS_COVER_FADE_MS = 250
 
 /**
  * The Shorts section behind the feed: the first video starts by itself, so this shows only loading,
@@ -190,8 +196,13 @@ import kotlinx.coroutines.launch
                     setKeepContentOnPlayerReset(false)
                 } }, update = { it.player = controller }, onRelease = { it.player = null }, modifier = Modifier.fillMaxSize())
                 // The cover lies over the video surface until this video's own first frame: the surface may still
-                // hold the previous video's last frame while the next one loads.
-                if (!(current && renderedKey == key)) VideoThumbnail(video, server, Modifier.fillMaxSize().background(Color.Black))
+                // hold the previous video's last frame while the next one loads. It appears at once, so that frame
+                // never shows, and fades out once the video plays, so the switch from cover to video is soft.
+                val started = current && renderedKey == key
+                val cover = remember { Animatable(1f) }
+                LaunchedEffect(started) { if (started) cover.animateTo(0f, tween(SHORTS_COVER_FADE_MS)) else cover.snapTo(1f) }
+                if (!started || cover.value > 0f) VideoThumbnail(video, server,
+                    Modifier.fillMaxSize().graphicsLayer { alpha = if (started) cover.value else 1f }.background(Color.Black))
                 if (current && !playing && unavailable[key] != true) Icon(Icons.Default.PlayArrow, uiText(R.string.resume_playback), Modifier.align(Alignment.Center).size(72.dp), tint = Color.White.copy(alpha = .85f))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = .7f))))
                 if (unavailable[key] == true) Column(Modifier.align(Alignment.Center).padding(horizontal = 24.dp)
