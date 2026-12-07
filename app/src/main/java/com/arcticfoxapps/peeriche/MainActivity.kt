@@ -337,9 +337,10 @@ class MainActivity : ComponentActivity() {
     }
     val favorites = remember(favoriteRows) { favoriteRows.map { it.identity }.toSet() }
 
-    DisposableEffect(showVideo, phonePlayerFullscreen, tabletFullscreen, floatingPlayer) {
-        val window = (context as? ComponentActivity)?.window
-        if (showVideo || floatingPlayer) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    // The screen stays on while a video is on it: the player, the floating player or the Shorts feed.
+    DisposableEffect(showVideo, phonePlayerFullscreen, tabletFullscreen, floatingPlayer, shortsFeed != null) {
+        val window = context.playerActivity()?.window
+        if (showVideo || floatingPlayer || shortsFeed != null) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

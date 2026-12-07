@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -163,6 +164,13 @@ internal fun creationModeIcon(mode: String) = when (mode) {
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current
     val stream by controller.state.collectAsState()
+    // The screen stays on while the camera is open: during the preview and the broadcast itself.
+    val view = LocalView.current
+    val cameraOn = stream.busy || stream.phase in listOf("preparing", "preview")
+    DisposableEffect(view, cameraOn) {
+        view.keepScreenOn = cameraOn
+        onDispose { view.keepScreenOn = false }
+    }
     val compact = !fixedPhone && LocalConfiguration.current.screenHeightDp < 500
     var allowed by remember { mutableStateOf(controller.permissionGranted()) }
     var permissionRequested by remember { mutableStateOf(false) }
