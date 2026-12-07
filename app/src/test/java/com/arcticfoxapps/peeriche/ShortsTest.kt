@@ -46,4 +46,12 @@ class ShortsTest {
         assertEquals(listOf("https://a.org/hls/x/0-fragmented.mp4", "https://a.org/hls/x/720-fragmented.mp4"),
             short.shortsPrefetchFiles(720).map { it.first })
     }
+
+    @Test fun watchedShortsDoNotUseUpAServersPlaces() {
+        val global = listOf("w1", "w2", "w3", "b1", "b2").map { video(it, host = "b.org") }
+        val watched = setOf("w1", "w2", "w3", "own")
+        val shorts = selectShorts(Result.success(listOf(video("own", host = "home.org"), video("own2", host = "home.org"))),
+            Result.success(global), "https://home.org") { it.uuid in watched }
+        assertEquals(listOf("own2", "b1", "b2"), shorts.map { it.uuid })
+    }
 }

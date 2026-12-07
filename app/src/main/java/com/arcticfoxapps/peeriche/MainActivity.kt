@@ -691,10 +691,17 @@ class MainActivity : ComponentActivity() {
     // Shorts are fetched only when their section is opened, and again only when what they depend on changes.
     val shortsKey = listOf(server, homeLanguages, options.allowSensitive(), proxyRevision, shortsReload)
     LaunchedEffect(page == "Shorts", shortsKey) {
-        if (page != "Shorts" || server.isBlank() || shortsLoadedFor == shortsKey) return@LaunchedEffect
+        if (page != "Shorts" || server.isBlank()) return@LaunchedEffect
+        val watched = historyRows.map { historyKey(it.identity) }.toSet()
+        fun excluded(video: Video): Boolean {
+            val key = video.sourceServer(server) + "|" + video.apiId()
+            return key in hiddenVideos || key in ShortsSkipped || video.apiId().lowercase() in watched
+        }
+        // The same list is kept between visits, unless most of it has been watched in the meantime.
+        if (shortsLoadedFor == shortsKey && shortsVideos.count { !excluded(it) } >= SHORTS_RELOAD_BELOW) return@LaunchedEffect
         shortsBusy = true; shortsError = false
         try {
-            val load = PeerTubeClients.shorts(server, homeLanguages, options.allowSensitive())
+            val load = PeerTubeClients.shorts(server, homeLanguages, options.allowSensitive(), ::excluded)
             shortsVideos = load.videos
             // A list missing one source is shown but not kept: the next visit to the section loads again.
             shortsLoadedFor = shortsKey.takeIf { load.complete }
@@ -930,8 +937,9 @@ class MainActivity : ComponentActivity() {
                     val watchedShorts = remember(historyRows) { historyRows.map { historyKey(it.identity) }.toSet() }
                     val visibleShorts = shortsVideos.withSensitivePolicy(options.allowSensitive()).withoutHiddenChannels(hiddenChannels + blockedChannels, server)
                         .filterNot { val key = it.sourceServer(server) + "|" + it.apiId(); key in hiddenVideos || key in ShortsSkipped || it.apiId().lowercase() in watchedShorts }
-                    LaunchedEffect(page, visibleShorts.isNotEmpty()) {
-                        if (page == "Shorts" && !shortsAutoStarted && shortsFeed == null && visibleShorts.isNotEmpty()) {
+                    // Waits for a load in progress, so a fresh list starts rather than the few left from the last one.
+                    LaunchedEffect(page, visibleShorts.isNotEmpty(), shortsBusy) {
+                        if (page == "Shorts" && !shortsBusy && !shortsAutoStarted && shortsFeed == null && visibleShorts.isNotEmpty()) {
                             shortsAutoStarted = true
                             closePlayer()
                             shortsFeed = visibleShorts to 0

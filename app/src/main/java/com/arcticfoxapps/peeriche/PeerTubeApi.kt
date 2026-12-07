@@ -275,10 +275,13 @@ object PeerTubeClients {
      * Sepia Search index (recently indexed, at most three per server). Either source may fail alone.
      */
     /**
-     * Shorts from the active server and from Sepia Search. [ShortsLoad.complete] is false when one source failed
-     * even after a second try, so the caller can load again later instead of keeping the partial list.
+     * Shorts from the active server and from Sepia Search, leaving out what [exclude] rejects (watched, hidden).
+     * Sepia is read page by page until the list is full, so watched videos do not leave it short.
+     * [ShortsLoad.complete] is false when a source failed even after a second try, so the caller can load
+     * again later instead of keeping the partial list.
      */
-    internal suspend fun shorts(server: String, languages: Set<String>, sensitive: Boolean): ShortsLoad = coroutineScope {
+    internal suspend fun shorts(server: String, languages: Set<String>, sensitive: Boolean,
+        exclude: (Video) -> Boolean = { false }): ShortsLoad = coroutineScope {
         suspend fun attempt(block: suspend () -> List<Video>): Result<List<Video>> {
             repeat(2) { round ->
                 try { return Result.success(block()) }
@@ -291,16 +294,30 @@ object PeerTubeClients {
         val local = async { attempt {
             if (server.isBlank()) emptyList() else server(server).videos(sort = "-publishedAt", count = 100, isLive = false, nsfw = nsfw).data
         } }
-        val global = async { attempt {
-            languageFirst(SEPIA_ORIGIN, languages, limit = 400) { filter ->
-                coroutineScope {
-                    listOf(0, 100).map { start -> async { sepia.shortVideos(SHORTS_MAX_SECONDS, filter, start = start, nsfw = nsfw).data } }
-                        .awaitAll().flatten()
-                }
-            }
-        } }
-        val localResult = local.await(); val globalResult = global.await()
-        ShortsLoad(selectShorts(localResult, globalResult, server), localResult.isSuccess && globalResult.isSuccess)
+        suspend fun pages(filter: List<String>?, start: Int) = coroutineScope {
+            listOf(start, start + SHORTS_PAGE).map { offset -> async { sepia.shortVideos(SHORTS_MAX_SECONDS, filter, start = offset, count = SHORTS_PAGE, nsfw = nsfw).data } }
+                .awaitAll().flatten()
+        }
+        // Videos in the preferred languages come first; a failure there only loses that preference.
+        val preferred = async {
+            if (languages.isEmpty()) emptyList() else attempt { pages(languages.sorted(), 0) }.getOrDefault(emptyList())
+        }
+        val localResult = local.await()
+        val global = mutableListOf<Video>()
+        var globalError: Throwable? = null
+        var start = 0
+        while (start < SHORTS_INDEX_DEPTH) {
+            val batch = attempt { pages(null, start) }
+            val found = batch.getOrNull()
+            if (found == null) { globalError = batch.exceptionOrNull(); break }
+            global += found
+            start += 2 * SHORTS_PAGE
+            val selected = selectShorts(localResult, Result.success(preferred.await() + global), server, exclude)
+            if (selected.size >= SHORTS_LIMIT || found.size < 2 * SHORTS_PAGE) break
+        }
+        val failure = globalError
+        val index = if (global.isEmpty() && failure != null) Result.failure(failure) else Result.success(preferred.await() + global)
+        ShortsLoad(selectShorts(localResult, index, server, exclude), localResult.isSuccess && failure == null)
     }
     suspend fun home(server: String, languages: Set<String> = emptySet(), sensitive: Boolean = false) =
         languageFirst(server, languages) { server(server).videos(sort = "-publishedAt", count = 30, isLive = false, nsfw = sensitiveContentFilter(sensitive), languages = it).data }
@@ -387,6 +404,12 @@ object PeerTubeClients {
 internal const val SEPIA_ORIGIN = "https://sepiasearch.org"
 internal const val SHORTS_MAX_SECONDS = 90
 private const val SHORTS_LIMIT = 60
+/** Sepia Search returns at most this many results per request. */
+private const val SHORTS_PAGE = 100
+/** How deep into the index Shorts are looked for when watched ones leave the list short. */
+private const val SHORTS_INDEX_DEPTH = 800
+/** Fewer unwatched Shorts than this, and the section loads a fresh list on the next visit. */
+internal const val SHORTS_RELOAD_BELOW = 10
 
 /** A short: a finished, vertical video of at most [SHORTS_MAX_SECONDS]. Videos without an aspect ratio are left out. */
 internal fun Video.isShort(): Boolean = !isLive && duration in 1L..SHORTS_MAX_SECONDS.toLong() && (aspectRatio ?: 0f).let { it > 0f && it < 0.95f }
@@ -394,10 +417,15 @@ internal fun Video.isShort(): Boolean = !isLive && duration in 1L..SHORTS_MAX_SE
 /** Active server first, then the index with few videos per server; fails only if both sources failed. */
 internal data class ShortsLoad(val videos: List<Video>, val complete: Boolean)
 
-internal fun selectShorts(local: Result<List<Video>>, global: Result<List<Video>>, server: String): List<Video> {
+/**
+ * The active server's Shorts first, then the index with a few per server. Rejected videos (watched, hidden)
+ * are dropped before the per-server limit, so they do not use up a server's places.
+ */
+internal fun selectShorts(local: Result<List<Video>>, global: Result<List<Video>>, server: String,
+    exclude: (Video) -> Boolean = { false }): List<Video> {
     if (local.isFailure && global.isFailure) throw global.exceptionOrNull()!!
-    val own = local.getOrDefault(emptyList()).filter { it.isShort() }
-    val index = capPerServer(global.getOrDefault(emptyList()).filter { it.isShort() }, SEPIA_ORIGIN)
+    val own = local.getOrDefault(emptyList()).filter { it.isShort() && !exclude(it) }
+    val index = capPerServer(deduplicateVideos(global.getOrDefault(emptyList()), SEPIA_ORIGIN).filter { it.isShort() && !exclude(it) }, SEPIA_ORIGIN)
     return deduplicateVideos(own + index, server).take(SHORTS_LIMIT)
 }
 
