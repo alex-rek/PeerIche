@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DataSourceInputStream
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
@@ -49,22 +48,11 @@ internal fun Video.shortsPrefetchFiles(resolution: Int): List<Pair<String, Long>
         }
     }
 
-/** Media playlists named in an HLS master playlist, resolved against [master]. */
-internal fun hlsVariantPlaylists(master: String, text: String): List<String> = text.lineSequence()
-    .flatMap { line ->
-        val trimmed = line.trim()
-        when {
-            trimmed.isEmpty() -> emptySequence()
-            !trimmed.startsWith("#") -> sequenceOf(trimmed)
-            else -> Regex("""URI="([^"]+)"""").findAll(trimmed).map { it.groupValues[1] }
-        }
-    }
-    .filter { it.substringBefore('?').endsWith(".m3u8") }
-    .map { java.net.URI(master).resolve(it).toString() }.distinct().toList()
-
 /**
- * Disk cache for Shorts. Only the HLS folders of Shorts go through it, so ordinary videos never fill it;
- * the player reads what [prefetch] stored and keeps adding to it while playing.
+ * Disk cache for Shorts. Only the video files in Shorts' HLS folders go through it, so ordinary videos never
+ * fill it; the player reads what [prefetch] stored and keeps adding to it while playing. Playlists are left out:
+ * their length is often unknown to the cache (compressed replies), and the player then asked the server for
+ * the bytes after the end, which servers refuse with 416.
  */
 @UnstableApi
 internal object ShortsCache {
@@ -80,29 +68,25 @@ internal object ShortsCache {
         video.streamingPlaylists.orEmpty().mapNotNull { it.playlistUrl?.substringBeforeLast('/', "")?.takeIf(String::isNotEmpty) }
             .forEach { folders += "$it/" }
     }
-    fun routes(uri: Uri): Boolean = uri.toString().let { address -> folders.any { address.startsWith(it) } }
+    fun routes(uri: Uri): Boolean = uri.toString().let { address ->
+        !uri.path.orEmpty().endsWith(".m3u8") && folders.any { address.startsWith(it) }
+    }
 
     private fun cached(context: Context) = CacheDataSource.Factory().setCache(get(context))
         .setUpstreamDataSourceFactory(OkHttpDataSource.Factory(ProxyNetwork.calls()).setUserAgent("PeerIche/Android"))
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
     /**
-     * Stores the playlists and the first seconds of [resolution] for [video]. Failures are ignored:
+     * Stores the first seconds of [resolution] for [video]. Failures are ignored:
      * the player then simply fetches the video itself.
      */
     suspend fun prefetch(context: Context, video: Video, resolution: Int) = withContext(Dispatchers.IO) {
         use(video)
         val factory = cached(context)
-        fun store(url: String, length: Long = androidx.media3.common.C.LENGTH_UNSET.toLong()) {
-            CacheWriter(factory.createDataSource(), DataSpec.Builder().setUri(url).setLength(length).build(), null, null).cache()
-        }
         try {
-            video.streamingPlaylists.orEmpty().mapNotNull { it.playlistUrl?.takeIf { url -> url.startsWith("https://") } }.forEach { master ->
-                store(master)
-                val text = DataSourceInputStream(factory.createDataSource(), DataSpec(Uri.parse(master))).use { it.readBytes().decodeToString() }
-                hlsVariantPlaylists(master, text).forEach { store(it) }
+            video.shortsPrefetchFiles(resolution).forEach { (url, bytes) ->
+                CacheWriter(factory.createDataSource(), DataSpec.Builder().setUri(url).setLength(bytes).build(), null, null).cache()
             }
-            video.shortsPrefetchFiles(resolution).forEach { (url, bytes) -> store(url, bytes) }
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
     }
 

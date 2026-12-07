@@ -693,7 +693,12 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(page == "Shorts", shortsKey) {
         if (page != "Shorts" || server.isBlank() || shortsLoadedFor == shortsKey) return@LaunchedEffect
         shortsBusy = true; shortsError = false
-        try { shortsVideos = PeerTubeClients.shorts(server, homeLanguages, options.allowSensitive()); shortsLoadedFor = shortsKey }
+        try {
+            val load = PeerTubeClients.shorts(server, homeLanguages, options.allowSensitive())
+            shortsVideos = load.videos
+            // A list missing one source is shown but not kept: the next visit to the section loads again.
+            shortsLoadedFor = shortsKey.takeIf { load.complete }
+        }
         catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
         catch (_: Exception) { shortsError = true }
         finally { shortsBusy = false }
@@ -924,7 +929,7 @@ class MainActivity : ComponentActivity() {
                     // Watched Shorts leave the section; an open feed keeps its own copy, so nothing disappears mid-swipe.
                     val watchedShorts = remember(historyRows) { historyRows.map { historyKey(it.identity) }.toSet() }
                     val visibleShorts = shortsVideos.withSensitivePolicy(options.allowSensitive()).withoutHiddenChannels(hiddenChannels + blockedChannels, server)
-                        .filterNot { it.sourceServer(server) + "|" + it.apiId() in hiddenVideos || it.apiId().lowercase() in watchedShorts }
+                        .filterNot { val key = it.sourceServer(server) + "|" + it.apiId(); key in hiddenVideos || key in ShortsSkipped || it.apiId().lowercase() in watchedShorts }
                     LaunchedEffect(page, visibleShorts.isNotEmpty()) {
                         if (page == "Shorts" && !shortsAutoStarted && shortsFeed == null && visibleShorts.isNotEmpty()) {
                             shortsAutoStarted = true

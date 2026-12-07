@@ -61,16 +61,18 @@ import kotlinx.coroutines.launch
     val options by AppPreferences.get(context).options.collectAsState()
     val scope = rememberCoroutineScope()
     var controller by remember { mutableStateOf<MediaController?>(null) }
+    /** The shared player's track settings before the feed changed them, given back when it closes. */
+    var savedParameters by remember { mutableStateOf<androidx.media3.common.TrackSelectionParameters?>(null) }
     DisposableEffect(context) {
         val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, PlaybackService::class.java))).buildAsync()
         var disposed = false
         future.addListener({ if (!disposed) runCatching { controller = future.get() } }, ContextCompat.getMainExecutor(context))
         onDispose {
             disposed = true
-            // Leave the shared player as an ordinary player: no repeat, no fixed quality, nothing loaded.
+            // Leave the shared player as an ordinary player: no repeat, its own track settings, nothing loaded.
             controller?.let {
                 it.repeatMode = Player.REPEAT_MODE_OFF
-                it.trackSelectionParameters = it.trackSelectionParameters.buildUpon()
+                it.trackSelectionParameters = savedParameters ?: it.trackSelectionParameters.buildUpon()
                     .setForceHighestSupportedBitrate(false).setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE).build()
                 it.stop(); it.clearMediaItems()
             }
@@ -81,8 +83,22 @@ import kotlinx.coroutines.launch
     }
     // The cover shows until the video's first frame, then the letterbox stays black.
     var renderedKey by remember { mutableStateOf<String?>(null) }
-    /** Videos whose details or stream failed, by key; the page then shows why, with Retry. */
+    /** Videos that failed while the phone was offline, by key; the page then shows why, with Retry. */
     val unavailable = remember { mutableStateMapOf<String, Boolean>() }
+    val feed = remember { videos.toMutableStateList() }
+    fun keyOf(video: Video) = video.sourceServer(server) + "|" + video.apiId()
+    // A video that fails while the phone is online is unavailable for good: it leaves the feed and the section.
+    // Offline, nothing is dropped, so a lost connection cannot empty the feed.
+    fun online() = context.getSystemService(android.net.ConnectivityManager::class.java)?.let { manager ->
+        manager.getNetworkCapabilities(manager.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    } ?: true
+    fun failed(video: Video) {
+        val key = keyOf(video)
+        if (!online()) { unavailable[key] = true; return }
+        ShortsSkipped.add(key)
+        feed.remove(video)
+        if (feed.isEmpty()) onClose()
+    }
     DisposableEffect(controller) {
         val player = controller
         val listener = object : Player.Listener {
@@ -95,14 +111,15 @@ import kotlinx.coroutines.launch
                 if (playbackState == Player.STATE_READY) renderedKey = player?.currentMediaItem?.mediaId
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                player?.currentMediaItem?.mediaId?.let { unavailable[it] = true }
+                val id = player?.currentMediaItem?.mediaId ?: return
+                feed.firstOrNull { keyOf(it) == id }?.let(::failed)
             }
         }
         player?.addListener(listener)
         onDispose { player?.removeListener(listener) }
     }
     BackHandler(onBack = onClose)
-    val pager = rememberPagerState(initialPage = start.coerceIn(0, (videos.size - 1).coerceAtLeast(0))) { videos.size }
+    val pager = rememberPagerState(initialPage = start.coerceIn(0, (videos.size - 1).coerceAtLeast(0))) { feed.size }
     val details = remember { mutableStateMapOf<String, Video>() }
     var playing by remember { mutableStateOf(true) }
     var retry by remember { mutableIntStateOf(0) }
@@ -119,22 +136,26 @@ import kotlinx.coroutines.launch
         return null
     }
     // Play the page the user settled on; fetch the next one's details meanwhile so its start is quicker.
-    LaunchedEffect(controller, pager.settledPage, retry) {
+    // Keyed by the video, not the page: when a failed video leaves the feed, the next one takes its page.
+    val currentKey = feed.getOrNull(pager.settledPage)?.let(::keyOf)
+    LaunchedEffect(controller, currentKey, retry) {
         val player = controller ?: return@LaunchedEffect
-        val video = videos.getOrNull(pager.settledPage) ?: return@LaunchedEffect
-        val key = video.sourceServer(server) + "|" + video.apiId()
+        val video = feed.getOrNull(pager.settledPage) ?: return@LaunchedEffect
+        val key = keyOf(video)
         // Unload the previous video at once, so neither its last frame nor its sound stays on this page.
         player.stop()
         player.clearMediaItems()
         renderedKey = null
         unavailable.remove(key)
         val ready = detailsOf(video)
-        if (ready == null) { unavailable[key] = true; return@LaunchedEffect }
+        if (ready == null) { failed(video); return@LaunchedEffect }
         AccountVideoPlayback.grant = null
         player.repeatMode = Player.REPEAT_MODE_ONE
         // One fixed rendition, the one fetched ahead, so the player reads its start from the Shorts cache.
+        // The feed shows no subtitles, so none are loaded: a broken subtitle track cannot stop the video.
         val resolution = ready.shortsResolution(options.quality)
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+        val base = savedParameters ?: player.trackSelectionParameters.also { savedParameters = it }
+        player.trackSelectionParameters = base.buildUpon().setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, true)
             .setMaxVideoSize(resolution ?: Int.MAX_VALUE, Int.MAX_VALUE).setForceHighestSupportedBitrate(resolution != null).build()
         ShortsCache.use(ready)
         player.setMediaItem(playbackMediaItem(ready, server, options, emptyList(), ""), 0L)
@@ -142,14 +163,21 @@ import kotlinx.coroutines.launch
         player.play()
         playing = true
         // Fetch the start of the next video while this one plays, so a swipe starts it without waiting.
-        val next = videos.getOrNull(pager.settledPage + 1)?.let { detailsOf(it) }
-        val nextResolution = next?.shortsResolution(options.quality)
-        if (next != null && nextResolution != null) scope.launch { ShortsCache.prefetch(context, next, nextResolution) }
+        // A next video that cannot be loaded leaves the feed before the user reaches it.
+        repeat(3) {
+            val upcoming = feed.getOrNull(feed.indexOf(video) + 1) ?: return@LaunchedEffect
+            val next = detailsOf(upcoming)
+            if (next == null) { if (online()) failed(upcoming) else return@LaunchedEffect }
+            else {
+                next.shortsResolution(options.quality)?.let { scope.launch { ShortsCache.prefetch(context, next, it) } }
+                return@LaunchedEffect
+            }
+        }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { "${videos[it].sourceServer(server)}|${videos[it].apiId()}" }) { page ->
-            val video = videos[page]
-            val key = video.sourceServer(server) + "|" + video.apiId()
+        VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { keyOf(feed[it]) }) { page ->
+            val video = feed[page]
+            val key = keyOf(video)
             val current = page == pager.settledPage
             Box(Modifier.fillMaxSize().clickable {
                 val player = controller ?: return@clickable
@@ -187,6 +215,13 @@ import kotlinx.coroutines.launch
             Icon(Icons.AutoMirrored.Filled.ArrowBack, uiText(R.string.ui_back_02b74f), tint = Color.White)
         }
     }
+}
+
+/** Shorts that could not be loaded in this session: they stay out of the section until the app restarts. */
+internal object ShortsSkipped {
+    private val keys = androidx.compose.runtime.mutableStateMapOf<String, Unit>()
+    fun add(key: String) { keys[key] = Unit }
+    operator fun contains(key: String) = key in keys
 }
 
 @Composable private fun BoxScope.ShortsOverlay(video: Video, server: String, current: Boolean, inWatchLater: Boolean, subscribed: Boolean,

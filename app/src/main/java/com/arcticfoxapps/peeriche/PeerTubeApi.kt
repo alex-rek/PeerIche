@@ -274,9 +274,19 @@ object PeerTubeClients {
      * Shorts: vertical videos up to [SHORTS_MAX_SECONDS]. The active server's own come first, then the
      * Sepia Search index (recently indexed, at most three per server). Either source may fail alone.
      */
-    suspend fun shorts(server: String, languages: Set<String>, sensitive: Boolean): List<Video> = coroutineScope {
-        suspend fun attempt(block: suspend () -> List<Video>): Result<List<Video>> =
-            try { Result.success(block()) } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (error: Exception) { Result.failure(error) }
+    /**
+     * Shorts from the active server and from Sepia Search. [ShortsLoad.complete] is false when one source failed
+     * even after a second try, so the caller can load again later instead of keeping the partial list.
+     */
+    internal suspend fun shorts(server: String, languages: Set<String>, sensitive: Boolean): ShortsLoad = coroutineScope {
+        suspend fun attempt(block: suspend () -> List<Video>): Result<List<Video>> {
+            repeat(2) { round ->
+                try { return Result.success(block()) }
+                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                catch (error: Exception) { if (round == 1) return Result.failure(error) else kotlinx.coroutines.delay(1_000) }
+            }
+            error("unreachable")
+        }
         val nsfw = sensitiveContentFilter(sensitive)
         val local = async { attempt {
             if (server.isBlank()) emptyList() else server(server).videos(sort = "-publishedAt", count = 100, isLive = false, nsfw = nsfw).data
@@ -289,7 +299,8 @@ object PeerTubeClients {
                 }
             }
         } }
-        selectShorts(local.await(), global.await(), server)
+        val localResult = local.await(); val globalResult = global.await()
+        ShortsLoad(selectShorts(localResult, globalResult, server), localResult.isSuccess && globalResult.isSuccess)
     }
     suspend fun home(server: String, languages: Set<String> = emptySet(), sensitive: Boolean = false) =
         languageFirst(server, languages) { server(server).videos(sort = "-publishedAt", count = 30, isLive = false, nsfw = sensitiveContentFilter(sensitive), languages = it).data }
@@ -381,6 +392,8 @@ private const val SHORTS_LIMIT = 60
 internal fun Video.isShort(): Boolean = !isLive && duration in 1L..SHORTS_MAX_SECONDS.toLong() && (aspectRatio ?: 0f).let { it > 0f && it < 0.95f }
 
 /** Active server first, then the index with few videos per server; fails only if both sources failed. */
+internal data class ShortsLoad(val videos: List<Video>, val complete: Boolean)
+
 internal fun selectShorts(local: Result<List<Video>>, global: Result<List<Video>>, server: String): List<Video> {
     if (local.isFailure && global.isFailure) throw global.exceptionOrNull()!!
     val own = local.getOrDefault(emptyList()).filter { it.isShort() }
