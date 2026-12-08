@@ -10,6 +10,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/**
+ * Large PeerTube servers offered as search indexes. Each searches its own federation, so it finds videos that
+ * Sepia Search does not rank or does not hold; servers whose search is itself Sepia Search are left out.
+ * Checked in December 2026: every one answered the search API with videos from several servers.
+ */
+internal val SUGGESTED_SEARCH_INDEXES = listOf(
+    "https://makertube.net", "https://spectra.video", "https://tube.p2p.legal", "https://tube.kockatoo.org",
+    "https://fediverse.tv", "https://video.ploud.fr", "https://framatube.org", "https://tube.tchncs.de"
+)
+
+/** Up to this many custom indexes are asked per search. */
+internal const val CUSTOM_INDEX_LIMIT = 10
+
+/** These options with [urls] as the custom indexes. Saving indexes also turns their source on, so they are used at once. */
+internal fun AppOptions.withCustomIndexes(urls: List<String>): AppOptions = copy(
+    customIndexes = urls.distinct().joinToString("\n"),
+    searchSources = if (urls.isNotEmpty()) (searchSources + "custom").distinct() else searchSources
+)
+
 @Composable internal fun searchSortChoices() = listOf("-match" to uiText(R.string.ui_relevance_5278a3),
     "-publishedAt" to uiText(R.string.ui_newest_first_a4f3b2), "-views" to uiText(R.string.ui_views_385ac8))
 
@@ -37,6 +56,7 @@ import androidx.compose.ui.unit.dp
     else -> uiText(R.string.ui_local_search_cache_213967)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun SearchSettingsPage(options: AppOptions, preferences: AppPreferences) {
     var indexes by remember(options.customIndexes) { mutableStateOf(options.customIndexes) }
     var invalid by remember { mutableStateOf(false) }
@@ -71,9 +91,24 @@ import androidx.compose.ui.unit.dp
             TextButton(onClick = {
                 val urls = indexes.lines().map(String::trim).filter(String::isNotBlank)
                 invalid = urls.any { runCatching { normalizeServer(it) }.isFailure }
-                if (!invalid) preferences.update { it.copy(customIndexes = urls.map(::normalizeServer).distinct().joinToString("\n")) }
+                if (!invalid) preferences.update { it.withCustomIndexes(urls.map(::normalizeServer)) }
             }) { Text(uiText(R.string.ui_save_indexes_a883b9)) }
             if (invalid) Text(uiText(R.string.ui_check_the_https_addresses_5a8051), color = MaterialTheme.colorScheme.error)
+            // Ready-made servers: a tap adds one to the saved indexes, or removes it again.
+            val saved = options.customIndexes.lines().filter(String::isNotBlank)
+            Text(uiText(R.string.search_suggested_indexes), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleSmall)
+            Text(uiText(R.string.search_suggested_indexes_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SUGGESTED_SEARCH_INDEXES.forEach { url ->
+                    val added = url in saved
+                    FilterChip(added, enabled = added || saved.size < CUSTOM_INDEX_LIMIT, onClick = {
+                        preferences.update { current ->
+                            val list = current.customIndexes.lines().filter(String::isNotBlank)
+                            current.withCustomIndexes(if (url in list) list - url else list + url)
+                        }
+                    }, label = { Text(url.removePrefix("https://")) })
+                }
+            }
         } }
         item { SettingsSlider(uiText(R.string.ui_sufficient_results_64a8a1), options.searchEnough.toFloat(), 5f..100f) { value -> preferences.update { it.copy(searchEnough = value.toInt()) } } }
         item { SettingsSlider(uiText(R.string.ui_parallel_requests_34a8a3), options.searchParallel.toFloat(), 1f..6f) { value -> preferences.update { it.copy(searchParallel = value.toInt()) } } }

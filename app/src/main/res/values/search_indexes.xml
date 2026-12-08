@@ -1,0 +1,4 @@
+<resources>
+    <string name="search_suggested_indexes">Suggested servers</string>
+    <string name="search_suggested_indexes_hint">Large PeerTube servers that search their own part of the network. Tap one to add or remove it.</string>
+</resources>

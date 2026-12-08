@@ -1,0 +1,4 @@
+<resources>
+    <string name="search_suggested_indexes">خوادم مقترحة</string>
+    <string name="search_suggested_indexes_hint">خوادم PeerTube كبيرة تبحث في الجزء الخاص بها من الشبكة. انقر على أحدها لإضافته أو إزالته.</string>
+</resources>

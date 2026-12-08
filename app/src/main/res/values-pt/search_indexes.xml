@@ -1,0 +1,4 @@
+<resources>
+    <string name="search_suggested_indexes">Servidores sugeridos</string>
+    <string name="search_suggested_indexes_hint">Grandes servidores PeerTube que pesquisam na sua própria parte da rede. Toque num deles para o adicionar ou remover.</string>
+</resources>

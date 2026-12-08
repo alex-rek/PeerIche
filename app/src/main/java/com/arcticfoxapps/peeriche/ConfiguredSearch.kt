@@ -45,7 +45,7 @@ object ConfiguredSearch {
             combine(requests, options.searchParallel)
         }
         sources["custom"] = {
-            val requests = options.customIndexes.lines().filter(String::isNotBlank).take(10).map { url -> suspend {
+            val requests = options.customIndexes.lines().filter(String::isNotBlank).take(CUSTOM_INDEX_LIMIT).map { url -> suspend {
                 index(url).search(query, start = start, sort = options.searchSort, nsfw = nsfw).let { SearchPage(it.data, start + it.data.size < it.total) }
             } }
             combine(requests, options.searchParallel)

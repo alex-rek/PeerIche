@@ -1,0 +1,4 @@
+<resources>
+    <string name="search_suggested_indexes">Önerilen sunucular</string>
+    <string name="search_suggested_indexes_hint">Ağın kendi bölümünde arama yapan büyük PeerTube sunucuları. Eklemek veya kaldırmak için birine dokunun.</string>
+</resources>

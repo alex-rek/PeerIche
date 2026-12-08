@@ -1,0 +1,4 @@
+<resources>
+    <string name="search_suggested_indexes">שרתים מוצעים</string>
+    <string name="search_suggested_indexes_hint">שרתי PeerTube גדולים שמחפשים בחלק שלהם ברשת. הקישו על שרת כדי להוסיף או להסיר אותו.</string>
+</resources>

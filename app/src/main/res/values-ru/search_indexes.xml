@@ -1,0 +1,4 @@
+<resources>
+    <string name="search_suggested_indexes">Готовые серверы</string>
+    <string name="search_suggested_indexes_hint">Крупные серверы PeerTube, которые ищут по своей части сети. Нажмите, чтобы добавить или убрать.</string>
+</resources>
