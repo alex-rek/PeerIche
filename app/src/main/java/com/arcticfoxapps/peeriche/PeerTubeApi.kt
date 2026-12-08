@@ -30,7 +30,10 @@ data class PeerSeekPage(val videos: List<PeerSeekVideo> = emptyList(), val total
 data class PeerSeekVideo(
     val id: String? = null, val uuid: String? = null, val title: String? = null, val name: String? = null,
     val thumbnailUrl: String? = null, val videoUrl: String? = null, val views: Long? = null,
-    val instance: JsonElement? = null, val channel: JsonElement? = null, val nsfw: Boolean = false
+    val instance: JsonElement? = null, val channel: JsonElement? = null, val nsfw: Boolean = false,
+    val description: String? = null, val durationSeconds: Long? = null, val publishedAt: String? = null,
+    val isLive: Boolean = false, val likes: Long? = null, val tags: List<String>? = null,
+    val channelHandle: String? = null, val account: String? = null, val accountHandle: String? = null
 ) {
     fun asVideo(): Video? {
         val identity = uuid?.takeIf(String::isNotBlank) ?: id?.takeIf(String::isNotBlank) ?: return null
@@ -42,8 +45,12 @@ data class PeerSeekVideo(
         val host = (field(instance, "host") ?: field(instance, "domain"))?.removePrefix("https://")?.trimEnd('/')
         val channelName = field(channel, "displayName") ?: field(channel, "name")
         val titleText = title?.takeIf(String::isNotBlank) ?: name?.takeIf(String::isNotBlank) ?: return null
-        return Video(uuid = identity, name = titleText, thumbnailUrl = thumbnailUrl, url = videoUrl, views = views ?: 0L,
-            host = host, channel = channelName?.let { Channel(displayName = it, host = host) }, nsfw = nsfw)
+        val channelId = channelHandle?.takeIf(String::isNotBlank) ?: field(channel, "name")
+        return Video(uuid = identity, name = titleText, description = description, publishedAt = publishedAt,
+            thumbnailUrl = thumbnailUrl, url = videoUrl, views = views ?: 0L, duration = durationSeconds ?: 0L, host = host,
+            channel = (channelName ?: channelId)?.let { Channel(displayName = channelName ?: it, name = channelId, host = host) },
+            account = account?.takeIf(String::isNotBlank)?.let { Account(displayName = it, name = accountHandle, host = host) },
+            nsfw = nsfw, isLive = isLive, likes = likes ?: 0L, tags = tags)
     }
 }
 data class Video(
