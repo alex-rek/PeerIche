@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">Создать из речи (бета)</string>
+    <string name="speech_subtitles_model">Субтитры создаются на этом устройстве из речи в видео. Модель распознавания скачивается один раз (около 100 МБ) и понимает белорусский, английский, испанский, итальянский, немецкий, польский, русский, украинский, французский и хорватский.</string>
+    <string name="speech_subtitles_download">Скачать модель</string>
+    <string name="speech_subtitles_downloading">Скачивание модели… %1$d%%</string>
+    <string name="speech_subtitles_wifi">Подключитесь к Wi-Fi, чтобы скачать модель, или разрешите скачивание моделей через мобильный интернет в настройках «Язык и перевод».</string>
+    <string name="speech_subtitles_download_failed">Не удалось скачать модель. Проверьте подключение и попробуйте снова.</string>
+    <string name="speech_subtitles_preparing">Подготовка распознавания речи…</string>
+    <string name="speech_subtitles_listening">Создание субтитров…</string>
+    <string name="speech_subtitles_failed">Не удалось создать субтитры для этого видео</string>
+    <string name="speech_subtitles_setting">Создать субтитры из речи</string>
+    <string name="speech_subtitles_setting_summary">Бета. Добавляет пункт «Создать из речи» в меню субтитров плеера, даже для видео без субтитров.</string>
+</resources>

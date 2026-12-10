@@ -41,6 +41,17 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
+    // Speech subtitles: the recognizer is packaged for 64-bit ARM phones only (and x86-64 emulators in debug
+    // builds, below), which keeps the APK from growing by four copies of a large native library.
+    packaging {
+        jniLibs.excludes += listOf("lib/armeabi-v7a/libsherpa-onnx-jni.so", "lib/x86/libsherpa-onnx-jni.so", "lib/x86/libonnxruntime.so")
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.add("lib/x86_64/libsherpa-onnx-jni.so")
+    }
 }
 
 dependencies {
@@ -68,6 +79,9 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.mlkit:language-id:17.0.6")
+    // Speech recognition for subtitles; fetched by tools/fetch_sherpa_onnx.py, as it is too large for git.
+    implementation(files("libs/sherpa-onnx-static-link-onnxruntime-2.0.4.aar"))
+    implementation("org.apache.commons:commons-compress:1.28.0")
     testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling:1.7.6")
 }

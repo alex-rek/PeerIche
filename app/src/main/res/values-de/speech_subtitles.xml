@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">Aus Sprache erstellen (Beta)</string>
+    <string name="speech_subtitles_model">Untertitel werden auf diesem Gerät aus der Sprache im Video erstellt. Das Erkennungsmodell wird einmal heruntergeladen (etwa 100 MB) und versteht Belarussisch, Deutsch, Englisch, Französisch, Italienisch, Kroatisch, Polnisch, Russisch, Spanisch und Ukrainisch.</string>
+    <string name="speech_subtitles_download">Modell herunterladen</string>
+    <string name="speech_subtitles_downloading">Modell wird heruntergeladen… %1$d%%</string>
+    <string name="speech_subtitles_wifi">Verbinde dich mit WLAN, um das Modell herunterzuladen, oder erlaube Modell-Downloads über mobile Daten in den Einstellungen für Sprache und Übersetzung.</string>
+    <string name="speech_subtitles_download_failed">Das Modell konnte nicht heruntergeladen werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="speech_subtitles_preparing">Spracherkennung wird vorbereitet…</string>
+    <string name="speech_subtitles_listening">Untertitel werden erstellt…</string>
+    <string name="speech_subtitles_failed">Für dieses Video konnten keine Untertitel erstellt werden</string>
+    <string name="speech_subtitles_setting">Untertitel aus Sprache erstellen</string>
+    <string name="speech_subtitles_setting_summary">Beta. Fügt dem Untertitelmenü des Players „Aus Sprache erstellen“ hinzu, auch bei Videos ohne Untertitel.</string>
+</resources>

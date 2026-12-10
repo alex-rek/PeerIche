@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">إنشاء من الكلام (تجريبي)</string>
+    <string name="speech_subtitles_model">تُنشأ الترجمات على هذا الجهاز من الكلام في الفيديو. يُنزَّل نموذج التعرّف مرة واحدة (نحو 100 ميغابايت) ويفهم الإسبانية والألمانية والإنجليزية والإيطالية والبولندية والبيلاروسية والروسية والفرنسية والكرواتية والأوكرانية.</string>
+    <string name="speech_subtitles_download">تنزيل النموذج</string>
+    <string name="speech_subtitles_downloading">جارٍ تنزيل النموذج… %1$d%%</string>
+    <string name="speech_subtitles_wifi">اتصل بشبكة Wi-Fi لتنزيل النموذج، أو اسمح بتنزيل النماذج عبر بيانات الجوّال في إعدادات اللغة والترجمة.</string>
+    <string name="speech_subtitles_download_failed">تعذّر تنزيل النموذج. تحقّق من الاتصال وحاول مرة أخرى.</string>
+    <string name="speech_subtitles_preparing">جارٍ تجهيز التعرّف على الكلام…</string>
+    <string name="speech_subtitles_listening">جارٍ إنشاء الترجمات…</string>
+    <string name="speech_subtitles_failed">تعذّر إنشاء ترجمات لهذا الفيديو</string>
+    <string name="speech_subtitles_setting">إنشاء ترجمة من الكلام</string>
+    <string name="speech_subtitles_setting_summary">تجريبي. يضيف «إنشاء من الكلام» إلى قائمة الترجمة في المشغّل، حتى للفيديوهات التي لا تحتوي على ترجمة.</string>
+</resources>

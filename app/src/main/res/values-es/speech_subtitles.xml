@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">Crear a partir del habla (beta)</string>
+    <string name="speech_subtitles_model">Los subtítulos se crean en este dispositivo a partir del habla del vídeo. El modelo de reconocimiento se descarga una sola vez (unos 100 MB) y entiende alemán, bielorruso, croata, español, francés, inglés, italiano, polaco, ruso y ucraniano.</string>
+    <string name="speech_subtitles_download">Descargar modelo</string>
+    <string name="speech_subtitles_downloading">Descargando modelo… %1$d %%</string>
+    <string name="speech_subtitles_wifi">Conéctate a una red Wi-Fi para descargar el modelo o permite descargar modelos con datos móviles en los ajustes de Idioma y traducción.</string>
+    <string name="speech_subtitles_download_failed">No se pudo descargar el modelo. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="speech_subtitles_preparing">Preparando el reconocimiento de voz…</string>
+    <string name="speech_subtitles_listening">Creando subtítulos…</string>
+    <string name="speech_subtitles_failed">No se pudieron crear subtítulos para este vídeo</string>
+    <string name="speech_subtitles_setting">Crear subtítulos a partir del habla</string>
+    <string name="speech_subtitles_setting_summary">Beta. Añade «Crear a partir del habla» al menú de subtítulos del reproductor, incluso en vídeos sin subtítulos.</string>
+</resources>

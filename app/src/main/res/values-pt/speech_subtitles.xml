@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">Criar a partir da fala (beta)</string>
+    <string name="speech_subtitles_model">As legendas são criadas neste dispositivo a partir da fala do vídeo. O modelo de reconhecimento é transferido uma única vez (cerca de 100 MB) e entende alemão, bielorrusso, croata, espanhol, francês, inglês, italiano, polaco, russo e ucraniano.</string>
+    <string name="speech_subtitles_download">Transferir modelo</string>
+    <string name="speech_subtitles_downloading">A transferir o modelo… %1$d%%</string>
+    <string name="speech_subtitles_wifi">Ligue-se a uma rede Wi-Fi para transferir o modelo ou permita transferências de modelos por dados móveis nas definições de Idioma e tradução.</string>
+    <string name="speech_subtitles_download_failed">Não foi possível transferir o modelo. Verifique a ligação e tente novamente.</string>
+    <string name="speech_subtitles_preparing">A preparar o reconhecimento de fala…</string>
+    <string name="speech_subtitles_listening">A criar legendas…</string>
+    <string name="speech_subtitles_failed">Não foi possível criar legendas para este vídeo</string>
+    <string name="speech_subtitles_setting">Criar legendas a partir da fala</string>
+    <string name="speech_subtitles_setting_summary">Beta. Adiciona “Criar a partir da fala” ao menu de legendas do player, mesmo em vídeos sem legendas.</string>
+</resources>

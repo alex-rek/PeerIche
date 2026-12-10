@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">Créer à partir de la parole (bêta)</string>
+    <string name="speech_subtitles_model">Les sous-titres sont créés sur cet appareil à partir de la parole de la vidéo. Le modèle de reconnaissance est téléchargé une seule fois (environ 100 Mo) et comprend l’allemand, l’anglais, le biélorusse, le croate, l’espagnol, le français, l’italien, le polonais, le russe et l’ukrainien.</string>
+    <string name="speech_subtitles_download">Télécharger le modèle</string>
+    <string name="speech_subtitles_downloading">Téléchargement du modèle… %1$d %%</string>
+    <string name="speech_subtitles_wifi">Connectez-vous au Wi-Fi pour télécharger le modèle, ou autorisez le téléchargement des modèles via les données mobiles dans les paramètres Langue et traduction.</string>
+    <string name="speech_subtitles_download_failed">Impossible de télécharger le modèle. Vérifiez la connexion et réessayez.</string>
+    <string name="speech_subtitles_preparing">Préparation de la reconnaissance vocale…</string>
+    <string name="speech_subtitles_listening">Création des sous-titres…</string>
+    <string name="speech_subtitles_failed">Impossible de créer des sous-titres pour cette vidéo</string>
+    <string name="speech_subtitles_setting">Créer des sous-titres à partir de la parole</string>
+    <string name="speech_subtitles_setting_summary">Bêta. Ajoute « Créer à partir de la parole » au menu des sous-titres du lecteur, même pour les vidéos sans sous-titres.</string>
+</resources>

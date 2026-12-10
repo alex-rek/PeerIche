@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">Create from speech (beta)</string>
+    <string name="speech_subtitles_model">Subtitles are created on this device from the video’s speech. The recognition model is downloaded once (about 100 MB) and understands Belarusian, Croatian, English, French, German, Italian, Polish, Russian, Spanish and Ukrainian.</string>
+    <string name="speech_subtitles_download">Download model</string>
+    <string name="speech_subtitles_downloading">Downloading model… %1$d%%</string>
+    <string name="speech_subtitles_wifi">Connect to Wi-Fi to download the model, or allow model downloads over mobile data in Language and translations settings.</string>
+    <string name="speech_subtitles_download_failed">Couldn’t download the model. Check your connection and try again.</string>
+    <string name="speech_subtitles_preparing">Preparing speech recognition…</string>
+    <string name="speech_subtitles_listening">Creating subtitles…</string>
+    <string name="speech_subtitles_failed">Couldn’t create subtitles for this video</string>
+    <string name="speech_subtitles_setting">Create subtitles from speech</string>
+    <string name="speech_subtitles_setting_summary">Beta. Adds “Create from speech” to the player’s subtitle menu, even for videos without subtitles.</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">יצירה מהדיבור (בטא)</string>
+    <string name="speech_subtitles_model">הכתוביות נוצרות במכשיר הזה מהדיבור בסרטון. מודל הזיהוי מורד פעם אחת (כ־100 MB) ומבין אוקראינית, איטלקית, אנגלית, בלארוסית, גרמנית, פולנית, ספרדית, צרפתית, קרואטית ורוסית.</string>
+    <string name="speech_subtitles_download">הורדת המודל</string>
+    <string name="speech_subtitles_downloading">המודל בהורדה… %1$d%%</string>
+    <string name="speech_subtitles_wifi">יש להתחבר ל־Wi-Fi כדי להוריד את המודל, או לאפשר הורדת מודלים בחבילת הגלישה בהגדרות השפה והתרגום.</string>
+    <string name="speech_subtitles_download_failed">לא ניתן היה להוריד את המודל. כדאי לבדוק את החיבור ולנסות שוב.</string>
+    <string name="speech_subtitles_preparing">זיהוי הדיבור בהכנה…</string>
+    <string name="speech_subtitles_listening">הכתוביות נוצרות…</string>
+    <string name="speech_subtitles_failed">לא ניתן היה ליצור כתוביות לסרטון הזה</string>
+    <string name="speech_subtitles_setting">יצירת כתוביות מדיבור</string>
+    <string name="speech_subtitles_setting_summary">בטא. מוסיף „יצירה מהדיבור” לתפריט הכתוביות בנגן, גם בסרטונים ללא כתוביות.</string>
+</resources>

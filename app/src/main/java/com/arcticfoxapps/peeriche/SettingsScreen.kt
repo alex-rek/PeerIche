@@ -216,6 +216,7 @@ import java.util.Locale
             listOf("auto" to uiText(R.string.ui_original_77bed0)) + listOf("16:9", "4:3", "1:1", "21:9").map { it to it }) { value -> preferences.update { it.copy(videoAspect = value) } } }
         item { SettingsRow(uiText(R.string.ui_subtitles_speech_ab081c), uiText(R.string.ui_voice_language_timing_and_original_audio_afa432), onClick = onSpeech) }
         item { SettingsToggle(uiText(R.string.ui_subtitles_by_default_007b19), options.subtitlesEnabled) { value -> preferences.update { it.copy(subtitlesEnabled = value) } } }
+        if (SpeechSubtitles.supported) item { SpeechSubtitlesSetting(options, preferences) }
         item { SettingsChoice(uiText(R.string.ui_preferred_subtitle_language_5e7c1c), options.subtitleLanguage,
             listOf("" to uiText(R.string.ui_follow_android_9652ce)) + translationLanguages()) { value -> preferences.update { it.copy(subtitleLanguage = value) } } }
         item { SettingsSlider(uiText(R.string.ui_subtitle_size_f492b3), options.subtitleSize.toFloat(), 12f..42f, " sp") { value -> preferences.update { it.copy(subtitleSize = value.toInt()) } } }

@@ -15,6 +15,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 internal data class SubtitleTrackChoice(val group: TrackGroup, val index: Int, val label: String, val selected: Boolean)
 
@@ -48,9 +50,14 @@ internal fun subtitleTrackChoices(tracks: Tracks): List<SubtitleTrackChoice> = t
 
 // Compose dialogs use the application's Material theme. Media3's native track
 // dialog can choose AppCompat's builder, which requires a different Activity theme.
-@Composable internal fun SubtitleTracksDialog(player: Player?, onClose: () -> Unit) {
-    val preferences = AppPreferences.get(LocalContext.current)
+@Composable internal fun SubtitleTracksDialog(player: Player?, speechVideo: Video? = null, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val preferences = AppPreferences.get(context)
     val options by preferences.options.collectAsState()
+    // Subtitles created from speech: offered for the playing video when the device can run the recognizer.
+    val mediaId = player?.currentMediaItem?.mediaId
+    val speechFor by SpeechSubtitles.active.collectAsState()
+    val speechOn = mediaId != null && speechFor == mediaId
     var tracks by remember(player) { mutableStateOf(player?.currentTracks ?: Tracks.EMPTY) }
     DisposableEffect(player) {
         val listener = object : Player.Listener { override fun onTracksChanged(value: Tracks) { tracks = value } }
@@ -59,6 +66,7 @@ internal fun subtitleTrackChoices(tracks: Tracks): List<SubtitleTrackChoice> = t
     }
     val choices = subtitleTrackChoices(tracks)
     fun select(choice: SubtitleTrackChoice?) {
+        SpeechSubtitles.stop()
         if (player == null || !player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)) return
         // A track can disappear during a quality change or subtitle translation.
         if (choice != null && subtitleTrackChoices(player.currentTracks).none { it.group == choice.group && it.index == choice.index }) return
@@ -72,16 +80,77 @@ internal fun subtitleTrackChoices(tracks: Tracks): List<SubtitleTrackChoice> = t
     AlertDialog(onDismissRequest = onClose, title = { Text(uiText(R.string.ui_subtitles_4b389d)) }, text = {
         Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().clickable { select(null) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(!options.subtitlesEnabled, onClick = null); Spacer(Modifier.width(12.dp)); Text(uiText(R.string.ui_off_135883))
+                RadioButton(!options.subtitlesEnabled && !speechOn, onClick = null); Spacer(Modifier.width(12.dp)); Text(uiText(R.string.ui_off_135883))
             }
-            if (choices.isEmpty()) Text(uiText(R.string.ui_no_subtitles_available_yet_71da63), Modifier.padding(vertical = 12.dp))
+            if (choices.isEmpty() && speechVideo == null) Text(uiText(R.string.ui_no_subtitles_available_yet_71da63), Modifier.padding(vertical = 12.dp))
             choices.forEach { choice ->
                 Row(Modifier.fillMaxWidth().clickable { select(choice) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(options.subtitlesEnabled && choice.selected, onClick = null)
+                    RadioButton(options.subtitlesEnabled && choice.selected && !speechOn, onClick = null)
                     Spacer(Modifier.width(12.dp))
                     Text(choice.label)
                 }
             }
+            if (speechVideo != null && mediaId != null) {
+                // The player passes [speechVideo] only when the setting is on and the model is downloaded.
+                Row(Modifier.fillMaxWidth().clickable { SpeechSubtitles.start(mediaId); onClose() }
+                    .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(speechOn, onClick = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(uiText(R.string.speech_subtitles_create))
+                }
+            }
         }
     }, confirmButton = { TextButton(onClick = onClose) { Text(uiText(R.string.ui_close_641636)) } })
+}
+
+/**
+ * The player setting that offers subtitles created from speech. Turning it on the first time asks to download
+ * the recognition model; once the model is on the device the switch just turns the offer on and off.
+ */
+@Composable internal fun SpeechSubtitlesSetting(options: AppOptions, preferences: AppPreferences) {
+    val context = LocalContext.current
+    var confirm by remember { mutableStateOf(false) }
+    SettingsToggle(uiText(R.string.speech_subtitles_setting), options.speechSubtitles, uiText(R.string.speech_subtitles_setting_summary)) { on ->
+        when {
+            !on -> { SpeechSubtitles.stop(); preferences.update { it.copy(speechSubtitles = false) } }
+            SpeechSubtitleModel.ready(context) -> preferences.update { it.copy(speechSubtitles = true) }
+            else -> confirm = true
+        }
+    }
+    if (confirm) SpeechModelDownloadDialog(options.modelsWifiOnly, onClose = { confirm = false }) {
+        preferences.update { it.copy(speechSubtitles = true) }
+        confirm = false
+    }
+}
+
+/** Asks before downloading the speech recognition model and shows its progress; closing it stops the download. */
+@Composable private fun SpeechModelDownloadDialog(wifiOnly: Boolean, onClose: () -> Unit, onReady: () -> Unit) {
+    val context = LocalContext.current
+    var downloading by remember { mutableStateOf<Float?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(onDismissRequest = onClose, title = { Text(uiText(R.string.speech_subtitles_setting)) }, text = {
+        Column {
+            Text(uiText(R.string.speech_subtitles_model))
+            val progress = downloading
+            if (progress != null) {
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+                Text(uiText(R.string.speech_subtitles_downloading, (progress * 100).toInt()), style = MaterialTheme.typography.bodySmall)
+            }
+            error?.let { Text(uiText(it), Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        }
+    }, confirmButton = {
+        TextButton(enabled = downloading == null, onClick = {
+            error = null; downloading = 0f
+            scope.launch {
+                try {
+                    SpeechSubtitleModel.download(context.applicationContext, wifiOnly) { value -> downloading = value }
+                    onReady()
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: SpeechSubtitleModel.WifiRequired) { error = R.string.speech_subtitles_wifi }
+                catch (_: Exception) { error = R.string.speech_subtitles_download_failed }
+                finally { downloading = null }
+            }
+        }) { Text(uiText(R.string.speech_subtitles_download)) }
+    }, dismissButton = { TextButton(onClick = onClose) { Text(uiText(R.string.cancel)) } })
 }

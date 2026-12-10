@@ -42,6 +42,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import androidx.media3.ui.AspectRatioFrameLayout
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 data class CaptionPage(val data: List<VideoCaption> = emptyList())
@@ -78,6 +79,53 @@ data class VideoCaption(val language: CaptionLanguage? = null, val captionPath: 
     }
     val player = controller
     val hasSubtitles = rememberSubtitleAvailability(player, video.sourceServer(server) + "|" + video.apiId())
+    // Subtitles created from the video's speech, while the user has asked for them for this video.
+    val mediaId = video.sourceServer(server) + "|" + video.apiId()
+    val speechFor by SpeechSubtitles.active.collectAsState()
+    val speechActive = speechFor == mediaId
+    var speechCues by remember(mediaId) { mutableStateOf<List<SpeechCue>>(emptyList()) }
+    var speechState by remember(mediaId) { mutableStateOf("off") }
+    var speechText by remember(mediaId) { mutableStateOf<String?>(null) }
+    // With subtitle translation on, each recognized line is translated on the device as soon as it is heard;
+    // recognition runs ahead of playback, so the translation is normally ready before the line is shown.
+    val speechTranslations = remember(mediaId, options.translateSubtitles, options.translateTo) { mutableStateMapOf<String, String>() }
+    val shownTranslations by rememberUpdatedState(speechTranslations)
+    LaunchedEffect(speechActive, options.translateSubtitles, options.translateTo) {
+        if (!speechActive || !options.translateSubtitles) return@LaunchedEffect
+        val source = video.speechSourceLanguage()
+        val tried = HashSet<String>()
+        snapshotFlow { speechCues }.collect { cues ->
+            for (cue in cues) if (tried.add(cue.text)) try {
+                speechTranslations[cue.text] = LocalTranslation.translate(context.applicationContext, cue.text, source, options.translateTo)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { /* The line stays in the language it was spoken in. */ }
+        }
+    }
+    LaunchedEffect(speechActive, player) {
+        speechCues = emptyList(); speechText = null
+        if (!speechActive || player == null) { speechState = "off"; return@LaunchedEffect }
+        val url = video.speechAudioUrl()
+        if (url == null || !SpeechSubtitleModel.ready(context)) { speechState = "failed"; return@LaunchedEffect }
+        val session = SpeechSubtitleSession(context.applicationContext, url, video.speechAudioPlaylist(url))
+        // The session reads playback position off the main thread, where the controller cannot be asked.
+        val position = java.util.concurrent.atomic.AtomicLong(player.currentPosition)
+        kotlinx.coroutines.coroutineScope {
+            launch { session.cues.collect { speechCues = it } }
+            launch { session.state.collect { speechState = it } }
+            launch { while (true) {
+                position.set(player.currentPosition)
+                speechText = SubtitleCueAdapter.current(speechCues, player.currentPosition)?.text?.let { shownTranslations[it] ?: it }
+                kotlinx.coroutines.delay(150)
+            } }
+            session.run { position.get() }
+        }
+    }
+    // Subtitles from speech are offered only when turned on in the player settings, which also download the model.
+    val speechAvailable = remember(options.speechSubtitles, video.isLive) {
+        options.speechSubtitles && SpeechSubtitles.supported && !video.isLive && SpeechSubtitleModel.ready(context)
+    }
+    LaunchedEffect(speechAvailable) { if (!speechAvailable && speechActive) SpeechSubtitles.stop() }
+    val canChooseSubtitles = hasSubtitles || speechAvailable
     val controlsBottomInset = if (fullscreen) WindowInsets.systemBarsIgnoringVisibility.getBottom(androidx.compose.ui.platform.LocalDensity.current) else 0
     var playing by remember { mutableStateOf(false) }
     var playRequested by remember { mutableStateOf(false) }
@@ -247,7 +295,9 @@ data class VideoCaption(val language: CaptionLanguage? = null, val captionPath: 
             subtitles.setFixedTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, options.subtitleSize.toFloat())
             subtitles.setStyle(CaptionStyleCompat(subtitleArgb(options.subtitleColor), android.graphics.Color.argb(160, 0, 0, 0),
                 android.graphics.Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, android.graphics.Typeface.DEFAULT))
-            subtitles.setCues((if (options.subtitlesEnabled) subtitleCues else emptyList()).map { cue -> cue.buildUpon()
+            val shown = if (speechActive) speechText?.let { text -> listOf(Cue.Builder().setText(text).build()) }.orEmpty()
+                else if (options.subtitlesEnabled) subtitleCues else emptyList()
+            subtitles.setCues(shown.map { cue -> cue.buildUpon()
                 .setPosition(options.subtitleHorizontal / 100f).setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE)
                 .setLine(1 - options.subtitleBottom / 100f, Cue.LINE_TYPE_FRACTION).setLineAnchor(Cue.ANCHOR_TYPE_END).build() })
             }
@@ -261,11 +311,9 @@ data class VideoCaption(val language: CaptionLanguage? = null, val captionPath: 
                 IconButton(onClick = onMiniPlayer, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Default.PictureInPictureAlt, uiText(R.string.ui_picture_in_picture_481ea8), tint = Color.White)
                 }
-                if (hasSubtitles) {
-                    SpeechQuickControl(transparent = true, showSettings = false)
-                    IconButton(onClick = { subtitleDialog = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.Subtitles, stringResource(R.string.subtitles), tint = Color.White)
-                    }
+                if (hasSubtitles) SpeechQuickControl(transparent = true, showSettings = false)
+                if (canChooseSubtitles) IconButton(onClick = { subtitleDialog = true }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Default.Subtitles, stringResource(R.string.subtitles), tint = Color.White)
                 }
                 IconButton(onClick = { menu = true }, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.Settings, uiText(R.string.ui_player_settings_2989d1), tint = Color.White) }
             }
@@ -276,8 +324,19 @@ data class VideoCaption(val language: CaptionLanguage? = null, val captionPath: 
         }
         }
         if (menu && !pip) PlayerMenuSheet(player, hasSubtitles, onPip = onMiniPlayer, onClose = { menu = false })
-        LaunchedEffect(hasSubtitles) { if (!hasSubtitles) subtitleDialog = false }
-        if (subtitleDialog && hasSubtitles && !pip) SubtitleTracksDialog(player) { subtitleDialog = false }
+        LaunchedEffect(canChooseSubtitles) { if (!canChooseSubtitles) subtitleDialog = false }
+        if (subtitleDialog && canChooseSubtitles && !pip) SubtitleTracksDialog(player, speechVideo = video.takeIf { speechAvailable }) { subtitleDialog = false }
+        // What speech subtitles are doing until the first line appears, or why there are none.
+        val speechNote = when {
+            !speechActive -> null
+            speechState == "failed" -> R.string.speech_subtitles_failed
+            speechState == "preparing" -> R.string.speech_subtitles_preparing
+            speechCues.isEmpty() && speechState == "running" -> R.string.speech_subtitles_listening
+            else -> null
+        }
+        if (!pip && speechNote != null) Text(uiText(speechNote), Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp)
+            .background(Color.Black.copy(alpha = .6f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+            color = Color.White, style = MaterialTheme.typography.bodySmall)
     }
     if (!pip && player == null && !failed) LinearProgressIndicator(Modifier.fillMaxWidth())
     if (!pip && captionsFailed) TextButton(onClick = { captionRetry++ }) { Text(stringResource(R.string.retry_captions)) }

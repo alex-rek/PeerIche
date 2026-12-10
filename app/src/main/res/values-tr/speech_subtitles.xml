@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">Konuşmadan oluştur (beta)</string>
+    <string name="speech_subtitles_model">Altyazılar bu cihazda videodaki konuşmadan oluşturulur. Tanıma modeli bir kez indirilir (yaklaşık 100 MB) ve Almanca, Belarusça, Fransızca, Hırvatça, İngilizce, İspanyolca, İtalyanca, Lehçe, Rusça ve Ukraynaca anlar.</string>
+    <string name="speech_subtitles_download">Modeli indir</string>
+    <string name="speech_subtitles_downloading">Model indiriliyor… %%%1$d</string>
+    <string name="speech_subtitles_wifi">Modeli indirmek için Wi-Fi’ye bağlanın veya Dil ve çeviri ayarlarında modellerin mobil veriyle indirilmesine izin verin.</string>
+    <string name="speech_subtitles_download_failed">Model indirilemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="speech_subtitles_preparing">Konuşma tanıma hazırlanıyor…</string>
+    <string name="speech_subtitles_listening">Altyazılar oluşturuluyor…</string>
+    <string name="speech_subtitles_failed">Bu video için altyazı oluşturulamadı</string>
+    <string name="speech_subtitles_setting">Konuşmadan altyazı oluştur</string>
+    <string name="speech_subtitles_setting_summary">Beta. Altyazısı olmayan videolarda bile oynatıcının altyazı menüsüne “Konuşmadan oluştur” seçeneğini ekler.</string>
+</resources>

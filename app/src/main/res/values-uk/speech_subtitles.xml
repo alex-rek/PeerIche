@@ -1,0 +1,13 @@
+<resources>
+    <string name="speech_subtitles_create">Створити з мовлення (бета)</string>
+    <string name="speech_subtitles_model">Субтитри створюються на цьому пристрої з мовлення у відео. Модель розпізнавання завантажується один раз (близько 100 МБ) і розуміє білоруську, англійську, іспанську, італійську, німецьку, польську, російську, українську, французьку та хорватську.</string>
+    <string name="speech_subtitles_download">Завантажити модель</string>
+    <string name="speech_subtitles_downloading">Завантаження моделі… %1$d%%</string>
+    <string name="speech_subtitles_wifi">Підключіться до Wi-Fi, щоб завантажити модель, або дозвольте завантаження моделей через мобільний інтернет у налаштуваннях мови та перекладу.</string>
+    <string name="speech_subtitles_download_failed">Не вдалося завантажити модель. Перевірте підключення і спробуйте ще раз.</string>
+    <string name="speech_subtitles_preparing">Підготовка розпізнавання мовлення…</string>
+    <string name="speech_subtitles_listening">Створення субтитрів…</string>
+    <string name="speech_subtitles_failed">Не вдалося створити субтитри для цього відео</string>
+    <string name="speech_subtitles_setting">Створювати субтитри з мовлення</string>
+    <string name="speech_subtitles_setting_summary">Бета. Додає пункт «Створити з мовлення» до меню субтитрів плеєра, навіть для відео без субтитрів.</string>
+</resources>
