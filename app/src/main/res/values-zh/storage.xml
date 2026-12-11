@@ -1,0 +1,18 @@
+<resources>
+    <string name="storage_title">存储与缓存</string>
+    <string name="storage_hint">图片和翻译字幕的缓存各限 100 MB，Shorts 限 200 MB。模型单独存储。</string>
+    <string name="storage_images">图片</string>
+    <string name="storage_subtitles">翻译字幕</string>
+    <string name="storage_updates">已下载的更新</string>
+    <string name="storage_other">其他临时文件</string>
+    <string name="storage_models">翻译模型</string>
+    <string name="storage_speech">语音识别模型</string>
+    <string name="storage_clear">清除缓存</string>
+    <string name="storage_manage_models">管理翻译模型</string>
+    <string name="storage_failed">无法读取或清除部分文件，请重试。</string>
+    <string name="storage_clear_hint">清除图片、翻译字幕、Shorts 和更新？账号、设置、媒体库、已保存视频和模型将保留。正在使用的文件和其他临时文件可能保留。</string>
+    <string name="models_auto_cleanup">自动清理模型</string>
+    <string name="models_keep_count">保留的最近使用语言数</string>
+    <string name="models_cleanup_hint">默认关闭。启用后，15 分钟未使用的旧模型会被删除，固定的模型除外。英语、界面语言、翻译目标语言和正在使用的模型受保护。勾选语言可供离线使用。手动下载会自动固定模型。</string>
+    <string name="models_keep_offline">保留供离线使用</string>
+</resources>

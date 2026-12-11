@@ -70,7 +70,10 @@ private object GitHubUpdates {
 
     @Suppress("DEPRECATION")
     suspend fun download(context: Context, release: AppRelease): File = withContext(Dispatchers.IO) {
-        val directory = File(context.cacheDir, "updates").apply { mkdirs() }
+        val directory = synchronized(AppStorage.updateLock) {
+            check(!AppStorage.updateBusy)
+            File(context.cacheDir, "updates").apply { mkdirs(); AppStorage.updateBusy = true }
+        }
         val target = File(directory, "update.apk")
         val partial = File(directory, "update.part")
         try {
@@ -103,7 +106,7 @@ private object GitHubUpdates {
             require(expected.isNotEmpty() && expected == archive.signatures.orEmpty().map { it.toCharsString() }.toSet()) { "Signing certificate mismatch" }
             partial.copyTo(target, overwrite = true)
             target
-        } finally { partial.delete() }
+        } finally { partial.delete(); synchronized(AppStorage.updateLock) { AppStorage.updateBusy = false } }
     }
 }
 

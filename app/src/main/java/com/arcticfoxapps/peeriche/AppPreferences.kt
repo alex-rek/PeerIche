@@ -20,6 +20,7 @@ data class AppOptions(
     val includeSensitive: Boolean = false, val sensitiveDisplay: String = "blur", val searchSort: String = "-match",
     val translateMetadata: Boolean = false, val translateSubtitles: Boolean = false, val translateTo: String = "ru",
     val translationFollowsInterface: Boolean = true,
+    val modelAutoCleanup: Boolean = false, val modelKeepCount: Int = 6,
     val modelsWifiOnly: Boolean = true, val quality: Int = 0, val playbackSpeed: Float = 1f,
     val autoplay: Boolean = true, val backgroundPlayback: Boolean = true, val controlsTimeout: Int = 5,
     val seekSeconds: Int = 10, val resizeMode: String = "fit", val videoAspect: String = "auto", val subtitlesEnabled: Boolean = true,

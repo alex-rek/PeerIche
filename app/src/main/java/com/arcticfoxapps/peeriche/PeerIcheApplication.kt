@@ -8,7 +8,8 @@ class PeerIcheApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         ProxyNetwork.initialize(this)
-        Coil.setImageLoader { ImageLoader.Builder(this).callFactory { ProxyNetwork.calls() }.build() }
+        TranslationModels.start(this)
+        Coil.setImageLoader { ImageLoader.Builder(this).diskCache { AppStorage.imageCache(this) }.callFactory { ProxyNetwork.calls() }.build() }
         Thread({ runStorageMaintenance(this) }, "PeerIche storage maintenance").apply {
             isDaemon = true
             priority = Thread.MIN_PRIORITY

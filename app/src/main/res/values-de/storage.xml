@@ -1,0 +1,18 @@
+<resources>
+    <string name="storage_title">Speicher und Cache</string>
+    <string name="storage_hint">Bilder und übersetzte Untertitel: jeweils 100 MB; Shorts: 200 MB. Modelle werden separat gespeichert.</string>
+    <string name="storage_images">Bilder</string>
+    <string name="storage_subtitles">Übersetzte Untertitel</string>
+    <string name="storage_updates">Heruntergeladene Updates</string>
+    <string name="storage_other">Weitere temporäre Dateien</string>
+    <string name="storage_models">Übersetzungsmodelle</string>
+    <string name="storage_speech">Spracherkennungsmodell</string>
+    <string name="storage_clear">Cache leeren</string>
+    <string name="storage_manage_models">Übersetzungsmodelle verwalten</string>
+    <string name="storage_failed">Einige Dateien konnten nicht gelesen oder gelöscht werden. Erneut versuchen.</string>
+    <string name="storage_clear_hint">Bilder, übersetzte Untertitel, Shorts und Updates löschen? Konten, Einstellungen, Bibliothek, gespeicherte Videos und Modelle bleiben erhalten. Verwendete und andere temporäre Dateien können verbleiben.</string>
+    <string name="models_auto_cleanup">Modelle automatisch bereinigen</string>
+    <string name="models_keep_count">Zuletzt verwendete Sprachen behalten</string>
+    <string name="models_cleanup_hint">Standardmäßig aus. Alte, nicht angeheftete Modelle werden nach 15 Minuten ohne Verwendung entfernt. Englisch, die Oberflächen- und Übersetzungssprache sowie aktive Modelle sind geschützt. Markierte Sprachen bleiben offline verfügbar. Manuelle Downloads werden automatisch angeheftet.</string>
+    <string name="models_keep_offline">Offline behalten</string>
+</resources>

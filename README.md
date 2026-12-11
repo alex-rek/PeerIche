@@ -7,6 +7,7 @@ PeerIche is a continuation of PeerTubeTV by the same author. It is a standalone 
 ## Current implementation
 
 - Kotlin, Jetpack Compose, Material 3, Retrofit/Gson, Coil and Media3.
+- Storage settings show cache and model sizes, clear disposable caches, and link to optional automatic translation-model cleanup with offline pinning.
 - Public home feed from the selected PeerTube server.
 - Search through Sepia Search, PeerSeek, up to ten custom indexes (with a list of suggested PeerTube servers to add), the selected server's federated and local search, and direct links, run in parallel, in sequence or both, with paging and de-duplication.
 - Shorts: a vertical swipe feed of short videos, with the next videos loaded in advance.

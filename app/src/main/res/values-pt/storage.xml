@@ -1,0 +1,18 @@
+<resources>
+    <string name="storage_title">Armazenamento e cache</string>
+    <string name="storage_hint">Imagens e legendas traduzidas: 100 MB cada; Shorts: 200 MB. Os modelos são armazenados separadamente.</string>
+    <string name="storage_images">Imagens</string>
+    <string name="storage_subtitles">Legendas traduzidas</string>
+    <string name="storage_updates">Atualizações baixadas</string>
+    <string name="storage_other">Outros arquivos temporários</string>
+    <string name="storage_models">Modelos de tradução</string>
+    <string name="storage_speech">Modelo de reconhecimento de fala</string>
+    <string name="storage_clear">Limpar cache</string>
+    <string name="storage_manage_models">Gerenciar modelos de tradução</string>
+    <string name="storage_failed">Não foi possível ler ou limpar alguns arquivos. Tente novamente.</string>
+    <string name="storage_clear_hint">Limpar imagens, legendas traduzidas, Shorts e atualizações? Contas, configurações, biblioteca, vídeos salvos e modelos são preservados. Arquivos em uso e outros temporários podem permanecer.</string>
+    <string name="models_auto_cleanup">Limpeza automática de modelos</string>
+    <string name="models_keep_count">Idiomas recentes a manter</string>
+    <string name="models_cleanup_hint">Desativada por padrão. Remove modelos antigos não fixados após 15 minutos sem uso. Inglês, idiomas da interface e tradução e modelos ativos são protegidos. Marque idiomas para manter offline. Downloads manuais são fixados automaticamente.</string>
+    <string name="models_keep_offline">Manter offline</string>
+</resources>

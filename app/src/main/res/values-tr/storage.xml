@@ -1,0 +1,18 @@
+<resources>
+    <string name="storage_title">Depolama ve önbellek</string>
+    <string name="storage_hint">Resimler ve çevrilmiş altyazılar için sınır ayrı ayrı 100 MB, Shorts için 200 MB. Modeller ayrı saklanır.</string>
+    <string name="storage_images">Resimler</string>
+    <string name="storage_subtitles">Çevrilmiş altyazılar</string>
+    <string name="storage_updates">İndirilen güncellemeler</string>
+    <string name="storage_other">Diğer geçici dosyalar</string>
+    <string name="storage_models">Çeviri modelleri</string>
+    <string name="storage_speech">Konuşma tanıma modeli</string>
+    <string name="storage_clear">Önbelleği temizle</string>
+    <string name="storage_manage_models">Çeviri modellerini yönet</string>
+    <string name="storage_failed">Bazı dosyalar okunamadı veya temizlenemedi. Yeniden deneyin.</string>
+    <string name="storage_clear_hint">Resimler, çevrilmiş altyazılar, Shorts ve güncellemeler temizlensin mi? Hesaplar, ayarlar, kitaplık, kayıtlı videolar ve modeller korunur. Kullanılan ve diğer geçici dosyalar kalabilir.</string>
+    <string name="models_auto_cleanup">Otomatik model temizliği</string>
+    <string name="models_keep_count">Saklanacak son diller</string>
+    <string name="models_cleanup_hint">Varsayılan olarak kapalıdır. Sabitlenmemiş eski modeller 15 dakika kullanılmadığında silinir. İngilizce, arayüz ve çeviri dilleri ile etkin modeller korunur. Çevrimdışı saklanacak dilleri işaretleyin. Elle indirilen modeller otomatik sabitlenir.</string>
+    <string name="models_keep_offline">Çevrimdışı sakla</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="storage_title">Сховище та кеш</string>
+    <string name="storage_hint">Кеш зображень і перекладених субтитрів обмежено 100 МБ кожен, Shorts — 200 МБ. Моделі зберігаються окремо.</string>
+    <string name="storage_images">Зображення</string>
+    <string name="storage_subtitles">Перекладені субтитри</string>
+    <string name="storage_updates">Завантажені оновлення</string>
+    <string name="storage_other">Інші тимчасові файли</string>
+    <string name="storage_models">Моделі перекладу</string>
+    <string name="storage_speech">Модель розпізнавання мовлення</string>
+    <string name="storage_clear">Очистити кеш</string>
+    <string name="storage_manage_models">Керування моделями перекладу</string>
+    <string name="storage_failed">Не вдалося прочитати або очистити частину файлів. Спробуйте ще раз.</string>
+    <string name="storage_clear_hint">Очистити зображення, перекладені субтитри, Shorts та оновлення? Облікові записи, налаштування, бібліотека, збережені відео й моделі залишаться. Використовувані та інші тимчасові файли можуть залишитися.</string>
+    <string name="models_auto_cleanup">Автоочищення моделей</string>
+    <string name="models_keep_count">Зберігати останніх мов</string>
+    <string name="models_cleanup_hint">Типово вимкнено. Старі незакріплені моделі видаляються після 15 хвилин без використання. Англійська, мови інтерфейсу й перекладу та активні моделі захищені. Позначте мови для зберігання без інтернету. Ручне завантаження автоматично закріплює модель.</string>
+    <string name="models_keep_offline">Зберігати без інтернету</string>
+</resources>

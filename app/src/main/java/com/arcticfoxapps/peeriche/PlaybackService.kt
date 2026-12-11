@@ -21,6 +21,7 @@ class PlaybackService : MediaSessionService() {
         private var queueAdvance: Job? = null
         fun cancelQueueAdvance() { queueAdvance?.cancel(); queueAdvance = null }
         private var pauseSpeech: (() -> Unit)? = null
+        fun hasMedia(): Boolean = (playbackPlayer?.mediaItemCount ?: 0) > 0
         fun pausePlayback() { pauseSpeech?.invoke(); playbackPlayer?.pause() }
         private val ended = MutableStateFlow<String?>(null)
         val endedVideo = ended.asStateFlow()

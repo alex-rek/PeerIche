@@ -63,6 +63,11 @@ internal object ShortsCache {
         File(context.applicationContext.cacheDir, "shorts"), LeastRecentlyUsedCacheEvictor(SHORTS_CACHE_BYTES),
         StandaloneDatabaseProvider(context.applicationContext)).also { cache = it }
 
+    fun clear(context: Context) {
+        val current = get(context)
+        current.keys.toList().forEach { current.removeResource(it) }
+    }
+
     /** Sends this Short's playlists and segments through the cache. */
     fun use(video: Video) {
         video.streamingPlaylists.orEmpty().mapNotNull { it.playlistUrl?.substringBeforeLast('/', "")?.takeIf(String::isNotEmpty) }

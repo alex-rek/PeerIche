@@ -1,0 +1,18 @@
+<resources>
+    <string name="storage_title">Storage and cache</string>
+    <string name="storage_hint">Images and translated subtitles are limited to 100 MB each; Shorts to 200 MB. Models are stored separately.</string>
+    <string name="storage_images">Images</string>
+    <string name="storage_subtitles">Translated subtitles</string>
+    <string name="storage_updates">Downloaded updates</string>
+    <string name="storage_other">Other temporary files</string>
+    <string name="storage_models">Translation models</string>
+    <string name="storage_speech">Speech recognition model</string>
+    <string name="storage_clear">Clear cache</string>
+    <string name="storage_manage_models">Manage translation models</string>
+    <string name="storage_failed">Could not read or clear some files. Try again.</string>
+    <string name="storage_clear_hint">Clear images, translated subtitles, Shorts and downloaded updates? Accounts, settings, library, saved videos and models are kept. Files in use and other temporary files may remain.</string>
+    <string name="models_auto_cleanup">Automatic model cleanup</string>
+    <string name="models_keep_count">Recent languages to keep</string>
+    <string name="models_cleanup_hint">Disabled by default. When enabled, older unpinned models are removed after 15 minutes without use. English, the interface and translation languages, and active models are protected. Check a language to keep it offline. Manual downloads are pinned automatically.</string>
+    <string name="models_keep_offline">Keep offline</string>
+</resources>

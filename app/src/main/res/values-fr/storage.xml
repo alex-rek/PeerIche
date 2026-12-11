@@ -1,0 +1,18 @@
+<resources>
+    <string name="storage_title">Stockage et cache</string>
+    <string name="storage_hint">Images et sous-titres traduits : 100 Mo chacun ; Shorts : 200 Mo. Les modèles sont stockés séparément.</string>
+    <string name="storage_images">Images</string>
+    <string name="storage_subtitles">Sous-titres traduits</string>
+    <string name="storage_updates">Mises à jour téléchargées</string>
+    <string name="storage_other">Autres fichiers temporaires</string>
+    <string name="storage_models">Modèles de traduction</string>
+    <string name="storage_speech">Modèle de reconnaissance vocale</string>
+    <string name="storage_clear">Vider le cache</string>
+    <string name="storage_manage_models">Gérer les modèles de traduction</string>
+    <string name="storage_failed">Impossible de lire ou supprimer certains fichiers. Réessayez.</string>
+    <string name="storage_clear_hint">Supprimer les images, sous-titres traduits, Shorts et mises à jour ? Les comptes, paramètres, bibliothèque, vidéos enregistrées et modèles sont conservés. Les fichiers utilisés et autres fichiers temporaires peuvent rester.</string>
+    <string name="models_auto_cleanup">Nettoyage automatique des modèles</string>
+    <string name="models_keep_count">Langues récentes à conserver</string>
+    <string name="models_cleanup_hint">Désactivé par défaut. Supprime les anciens modèles non épinglés après 15 minutes sans utilisation. Protège l’anglais, les langues de traduction et d’interface et les modèles actifs. Cochez les langues à conserver hors ligne. Les téléchargements manuels sont épinglés automatiquement.</string>
+    <string name="models_keep_offline">Conserver hors ligne</string>
+</resources>

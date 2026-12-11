@@ -46,19 +46,27 @@ object LocalTranslation {
     suspend fun downloaded(): Set<String> = awaitModelTask(RemoteModelManager.getInstance()
         .getDownloadedModels(TranslateRemoteModel::class.java)).map { it.language }.toSet()
     suspend fun download(language: String, wifi: Boolean) {
+        val release = TranslationModels.acquire(setOf(language))
         status.value = "downloading"
         try {
             val conditions = DownloadConditions.Builder().apply { if (wifi) requireWifi() }.build()
             awaitModelTask(RemoteModelManager.getInstance().download(TranslateRemoteModel.Builder(language).build(), conditions))
             status.value = "ready"
+            TranslationModels.pin(language, true)
             modelsChanged()
         } catch (cancelled: CancellationException) { status.value = ""; throw cancelled
         } catch (error: Exception) { status.value = "error"; throw error }
+        finally { release() }
     }
     suspend fun delete(language: String) {
-        awaitModelTask(RemoteModelManager.getInstance().deleteDownloadedModel(TranslateRemoteModel.Builder(language).build()))
+        TranslationModels.delete(language)
         synchronized(cache) { cache.clear() }
         status.value = "ready"
+        modelsChanged()
+    }
+
+    suspend fun clearSubtitleCache(context: Context) = subtitleMutex.withLock {
+        withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "translated-subtitles").deleteRecursively() }
     }
 
     suspend fun translate(context: Context, text: String, sourceHint: String? = null, targetLanguage: String? = null): String {
@@ -73,7 +81,8 @@ object LocalTranslation {
                 ?: TranslateLanguage.fromLanguageTag(Tasks.await(detector.identifyLanguage(text.take(1000)), 20, TimeUnit.SECONDS)) }
                 finally { detector.close() }
             if (source == null || source == target) return@withContext text
-            val translator = Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build())
+            val release = TranslationModels.acquire(setOf(source, target))
+            val translator = try { Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()) } catch (error: Throwable) { release(); throw error }
             try {
                 status.value = "downloading"
                 val conditions = DownloadConditions.Builder().apply { if (options.modelsWifiOnly) requireWifi() }.build()
@@ -86,7 +95,7 @@ object LocalTranslation {
                 status.value = "ready"
                 result
             } catch (error: Exception) { status.value = "error"; throw error }
-            finally { translator.close() }
+            finally { translator.close(); release() }
         } }
     }
 
@@ -118,7 +127,8 @@ object LocalTranslation {
         require(source != null) { "Unknown subtitle language" }
         val destination = requireNotNull(TranslateLanguage.fromLanguageTag(targetLanguage))
         if (source == destination) return@withContext null
-        val translator = Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(destination).build())
+        val release = TranslationModels.acquire(setOf(source, destination))
+        val translator = try { Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(destination).build()) } catch (error: Throwable) { release(); throw error }
         val translated = try {
             status.value = "downloading"
             val conditions = DownloadConditions.Builder().apply { if (options.modelsWifiOnly) requireWifi() }.build()
@@ -128,7 +138,7 @@ object LocalTranslation {
                 if (text.isBlank()) text else Tasks.await(translator.translate(text), 30, TimeUnit.SECONDS)
             }.also { status.value = "ready" }
         } catch (error: Exception) { status.value = "error"; throw error }
-        finally { translator.close() }
+        finally { translator.close(); release() }
         target.parentFile?.mkdirs()
         val partial = File.createTempFile("subtitle-", ".part", target.parentFile)
         try {

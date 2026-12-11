@@ -1,0 +1,18 @@
+<resources>
+    <string name="storage_title">אחסון ומטמון</string>
+    <string name="storage_hint">תמונות וכתוביות מתורגמות: עד 100 MB לכל אחד; Shorts: עד 200 MB. מודלים נשמרים בנפרד.</string>
+    <string name="storage_images">תמונות</string>
+    <string name="storage_subtitles">כתוביות מתורגמות</string>
+    <string name="storage_updates">עדכונים שהורדו</string>
+    <string name="storage_other">קבצים זמניים אחרים</string>
+    <string name="storage_models">מודלי תרגום</string>
+    <string name="storage_speech">מודל זיהוי דיבור</string>
+    <string name="storage_clear">ניקוי מטמון</string>
+    <string name="storage_manage_models">ניהול מודלי תרגום</string>
+    <string name="storage_failed">לא ניתן לקרוא או לנקות חלק מהקבצים. נסו שוב.</string>
+    <string name="storage_clear_hint">לנקות תמונות, כתוביות מתורגמות, Shorts ועדכונים? חשבונות, הגדרות, ספרייה, סרטונים שמורים ומודלים יישמרו. קבצים בשימוש וקבצים זמניים אחרים עשויים להישאר.</string>
+    <string name="models_auto_cleanup">ניקוי מודלים אוטומטי</string>
+    <string name="models_keep_count">מספר השפות האחרונות לשמירה</string>
+    <string name="models_cleanup_hint">כבוי כברירת מחדל. מודלים ישנים שלא הוצמדו יימחקו לאחר 15 דקות ללא שימוש. אנגלית, שפות הממשק והתרגום ומודלים פעילים מוגנים. סמנו שפות לשמירה ללא חיבור. הורדות ידניות מוצמדות אוטומטית.</string>
+    <string name="models_keep_offline">שמירה ללא חיבור</string>
+</resources>

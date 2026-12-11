@@ -1,0 +1,18 @@
+<resources>
+    <string name="storage_title">التخزين وذاكرة التخزين المؤقت</string>
+    <string name="storage_hint">الصور والترجمات: 100 ميغابايت لكل منهما؛ Shorts: ‏200 ميغابايت. تُحفظ النماذج بشكل منفصل.</string>
+    <string name="storage_images">الصور</string>
+    <string name="storage_subtitles">الترجمات المترجمة</string>
+    <string name="storage_updates">التحديثات المحملة</string>
+    <string name="storage_other">ملفات مؤقتة أخرى</string>
+    <string name="storage_models">نماذج الترجمة</string>
+    <string name="storage_speech">نموذج التعرف على الكلام</string>
+    <string name="storage_clear">مسح ذاكرة التخزين المؤقت</string>
+    <string name="storage_manage_models">إدارة نماذج الترجمة</string>
+    <string name="storage_failed">تعذرت قراءة بعض الملفات أو مسحها. حاول مجددًا.</string>
+    <string name="storage_clear_hint">هل تريد مسح الصور والترجمات وShorts والتحديثات؟ ستبقى الحسابات والإعدادات والمكتبة والفيديوهات المحفوظة والنماذج. قد تبقى الملفات المستخدمة والملفات المؤقتة الأخرى.</string>
+    <string name="models_auto_cleanup">تنظيف النماذج تلقائيًا</string>
+    <string name="models_keep_count">عدد اللغات الأخيرة للاحتفاظ بها</string>
+    <string name="models_cleanup_hint">معطل افتراضيًا. تُحذف النماذج القديمة غير المثبتة بعد 15 دقيقة من عدم الاستخدام. تُحمى الإنجليزية ولغتا الواجهة والترجمة والنماذج النشطة. حدد اللغات للاحتفاظ بها دون اتصال. تُثبت التنزيلات اليدوية تلقائيًا.</string>
+    <string name="models_keep_offline">الاحتفاظ دون اتصال</string>
+</resources>

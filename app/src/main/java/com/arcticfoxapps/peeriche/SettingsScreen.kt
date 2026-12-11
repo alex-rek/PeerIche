@@ -61,6 +61,7 @@ import java.util.Locale
     var section by rememberSaveable { mutableStateOf(initialSection) }
     var speechParent by rememberSaveable { mutableStateOf("player") }
     val categories = listOf(
+        Triple("storage", uiText(R.string.storage_title), Icons.Default.Storage),
         Triple("general", uiText(R.string.ui_general_4d7c8e), Icons.Default.Settings),
         Triple("search", uiText(R.string.ui_search_c2faca), Icons.Default.Search),
         Triple("network", uiText(R.string.network_settings), Icons.Default.Wifi),
@@ -97,6 +98,7 @@ import java.util.Locale
                         }
                     }
                     "hidden_channels" -> HiddenChannelsSettings()
+                    "storage" -> StorageSettingsPage { section = "translations" }
                     "general" -> GeneralSettings(options, preferences)
                     "search" -> SearchSettingsPage(options, preferences)
                     "network" -> NetworkSettingsPage()
