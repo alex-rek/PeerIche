@@ -108,6 +108,11 @@ import java.util.Locale
                         Text(uiText(R.string.ui_version_994a31) + " " + BuildConfig.VERSION_NAME + " · " + BuildConfig.BUILD_DATE)
                         Text(uiText(R.string.ui_developer_arctic_fox_apps_fa73f2))
                         Text(uiText(R.string.ui_independent_peertube_client_not_affiliated_8ece4c))
+                        Text(uiText(R.string.about_license))
+                        val links = androidx.compose.ui.platform.LocalUriHandler.current
+                        TextButton(onClick = { links.openUri("https://github.com/alex-rek/PeerIche") }, contentPadding = PaddingValues(0.dp)) {
+                            Text(uiText(R.string.about_source_code))
+                        }
                         FilledTonalButton(onClick = onCheckUpdates) { Text(uiText(R.string.ui_check_for_updates_a3997c)) }
                     }
                 }

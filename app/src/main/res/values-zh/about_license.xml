@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_license">自由软件，依据 GNU 通用公共许可证第 3 版或更高版本发布。不提供任何担保。</string>
+    <string name="about_source_code">源代码</string>
+</resources>

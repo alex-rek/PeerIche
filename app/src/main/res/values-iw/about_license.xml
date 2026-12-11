@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_license">תוכנה חופשית ברישיון GNU General Public License, גרסה 3 ומעלה. ניתנת ללא כל אחריות.</string>
+    <string name="about_source_code">קוד מקור</string>
+</resources>

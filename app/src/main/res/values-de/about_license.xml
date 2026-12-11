@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_license">Freie Software unter der GNU General Public License, Version 3 oder später. Ohne jede Gewährleistung.</string>
+    <string name="about_source_code">Quellcode</string>
+</resources>

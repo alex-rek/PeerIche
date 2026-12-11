@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_license">Вільна програма за ліцензією GNU GPL версії 3 або пізнішої. Надається без жодних гарантій.</string>
+    <string name="about_source_code">Вихідний код</string>
+</resources>
