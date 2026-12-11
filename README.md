@@ -2,13 +2,16 @@
 
 Independent mobile PeerTube client by Artic Fox Apps. Package: `com.arcticfoxapps.peeriche`.
 
-PeerIche is a continuation of PeerTubeTV by the same author. It is a standalone application and is not affiliated with Framasoft. It has no separate Shorts section.
+PeerIche is a continuation of PeerTubeTV by the same author. It is a standalone application and is not affiliated with Framasoft.
 
 ## Current implementation
 
 - Kotlin, Jetpack Compose, Material 3, Retrofit/Gson, Coil and Media3.
 - Public home feed from the selected PeerTube server.
-- Search through Sepia Search, PeerSeek, and up to five user configured PeerTube instances, with paging and de-duplication.
+- Search through Sepia Search, PeerSeek, up to ten custom indexes (with a list of suggested PeerTube servers to add), the selected server's federated and local search, and direct links, run in parallel, in sequence or both, with paging and de-duplication.
+- Shorts: a vertical swipe feed of short videos, with the next videos loaded in advance.
+- Playlists and Watch later, kept on the device and synced with a signed-in PeerTube account. Playlists created in PeerIche are sent to the server as private playlists.
+- Channel pages with the channel's videos, hidden channels, and video downloads.
 - Manual server entry and discovery through the public JoinPeerTube instance directory.
 - Adaptive video grid and Home, Search, Subscriptions and You navigation, with a tablet navigation rail.
 - Room-backed favorites, watch history and channel subscriptions; DataStore-backed server and theme settings.
@@ -24,14 +27,19 @@ PeerIche is a continuation of PeerTubeTV by the same author. It is a standalone 
 - Signed-in Create (+) navigation with Upload, Broadcast and Channel settings modes. Phone camera broadcasting uses H.264/AAC over RTMP/RTMPS, a foreground service, front/back camera switching, microphone silence, image slate, orientation and supported torch control. Guests retain the Subscriptions button.
 - Picture-in-Picture on Android 8+, including automatic entry while playing when leaving the app.
 - The player PiP button opens a draggable video window over the previous in-app page; leaving Android opens system PiP. Comments follow the existing metadata translation setting and language.
+- Subtitles created from speech (beta): an opt-in Player setting downloads a speech recognition model once (about 100 MB) and adds "Create from speech" to the subtitle menu, also for videos without subtitles. Recognition runs on the device with sherpa-onnx; with subtitle translation on, the lines are translated on the device too. 64-bit (arm64) devices only.
+- The screen stays on while a video, Shorts or a phone camera broadcast is playing.
 
-This is an early implementation. Local channel subscriptions load public channel videos; dedicated channel pages, persistent playlists, advanced search filters, and DeX validation remain to be implemented. Tablet layout has a responsive rail and grid but still needs broader device validation. Room and DataStore files are app-private and not shared with PeerTubeTV.
+This is an early implementation. Advanced search filters and DeX validation remain to be implemented. Tablet layout has a responsive rail and grid but still needs broader device validation. Room and DataStore files are app-private and not shared with PeerTubeTV.
 
 ## Build
 
-Requirements: Android Studio, JDK 17, Android SDK Platform 35.
+Requirements: Android Studio, JDK 17, Android SDK Platform 35, Python 3.
+
+The speech recognition library is not stored in git. Download it once before building; the script checks its SHA-256:
 
 ```powershell
+python tools\fetch_sherpa_onnx.py
 .\gradlew.bat assembleDebug
 ```
 

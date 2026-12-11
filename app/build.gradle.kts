@@ -1,9 +1,17 @@
+import java.time.LocalDate
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+// The date shown in About: the date of the commit being built, so the same source always gives the same APK.
+// Without git (a source archive) it falls back to today.
+val buildDate: String = runCatching {
+    providers.exec { commandLine("git", "log", "-1", "--format=%cs") }.standardOutput.asText.get().trim()
+}.getOrNull()?.takeIf { Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}").matches(it) } ?: LocalDate.now().toString()
 
 android {
     namespace = "com.arcticfoxapps.peeriche"
@@ -27,7 +35,7 @@ android {
         }
     }
     defaultConfig {
-        buildConfigField("String", "BUILD_DATE", "\"2026-11-24\"")
+        buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")
         applicationId = "com.arcticfoxapps.peeriche"
         minSdk = 23
         targetSdk = 35
