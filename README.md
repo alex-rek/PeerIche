@@ -1,6 +1,6 @@
 # PeerIche
 
-Independent mobile PeerTube client by Arctic Fox Apps. Package: `com.arcticfoxapps.peeriche`.
+Independent mobile PeerTube client by Artic Fox Apps. Package: `com.arcticfoxapps.peeriche`.
 
 PeerIche is a continuation of PeerTubeTV by the same author. It is a standalone application and is not affiliated with Framasoft. It has no separate Shorts section.
 
@@ -41,7 +41,7 @@ Build the unsigned release variant with `.\gradlew.bat assembleRelease`; the APK
 
 ## License
 
-Copyright (C) 2026 Arctic Fox Apps
+Copyright (C) 2026 Artic Fox Apps
 
 PeerIche is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
 
