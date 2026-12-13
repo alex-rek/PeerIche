@@ -1,0 +1,13 @@
+<resources>
+    <string name="broadcast_stabilization">Stabilisierung</string>
+    <string name="broadcast_stabilization_off">Aus</string>
+    <string name="broadcast_stabilization_auto">Automatisch</string>
+    <string name="broadcast_stabilization_enable">Stabilisierung einschalten</string>
+    <string name="broadcast_stabilization_disable">Stabilisierung ausschalten</string>
+    <string name="broadcast_stabilization_hint">Verwendet, sofern verfügbar, die optische Stabilisierung, sonst die elektronische. Die elektronische Stabilisierung kann die Bildränder abschneiden.</string>
+    <string name="broadcast_stabilization_checking">Ausgewählte Kamera wird geprüft…</string>
+    <string name="broadcast_stabilization_optical_active">Optische Stabilisierung ist aktiv.</string>
+    <string name="broadcast_stabilization_electronic_active">Elektronische Stabilisierung ist aktiv; Bildränder können abgeschnitten sein.</string>
+    <string name="broadcast_stabilization_unsupported">Die ausgewählte Kamera unterstützt keine Stabilisierung.</string>
+    <string name="broadcast_stabilization_unavailable">Die Stabilisierung dieser Kamera konnte nicht geprüft werden.</string>
+</resources>

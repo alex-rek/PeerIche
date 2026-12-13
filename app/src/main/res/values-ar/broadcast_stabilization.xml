@@ -1,0 +1,13 @@
+<resources>
+    <string name="broadcast_stabilization">تثبيت الصورة</string>
+    <string name="broadcast_stabilization_off">إيقاف</string>
+    <string name="broadcast_stabilization_auto">تلقائي</string>
+    <string name="broadcast_stabilization_enable">تفعيل التثبيت</string>
+    <string name="broadcast_stabilization_disable">إيقاف التثبيت</string>
+    <string name="broadcast_stabilization_hint">يستخدم التثبيت البصري عند توفره، وإلا يستخدم التثبيت الإلكتروني. قد يؤدي التثبيت الإلكتروني إلى قص حواف الصورة.</string>
+    <string name="broadcast_stabilization_checking">جارٍ فحص الكاميرا المحددة…</string>
+    <string name="broadcast_stabilization_optical_active">التثبيت البصري نشط.</string>
+    <string name="broadcast_stabilization_electronic_active">التثبيت الإلكتروني نشط؛ قد تُقص الحواف.</string>
+    <string name="broadcast_stabilization_unsupported">الكاميرا المحددة لا تدعم التثبيت.</string>
+    <string name="broadcast_stabilization_unavailable">تعذر التحقق من دعم هذه الكاميرا للتثبيت.</string>
+</resources>

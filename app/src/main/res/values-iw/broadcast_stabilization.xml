@@ -1,0 +1,13 @@
+<resources>
+    <string name="broadcast_stabilization">ייצוב תמונה</string>
+    <string name="broadcast_stabilization_off">כבוי</string>
+    <string name="broadcast_stabilization_auto">אוטומטי</string>
+    <string name="broadcast_stabilization_enable">הפעלת ייצוב</string>
+    <string name="broadcast_stabilization_disable">כיבוי ייצוב</string>
+    <string name="broadcast_stabilization_hint">נעשה שימוש בייצוב אופטי כשהוא זמין, אחרת בייצוב אלקטרוני. ייצוב אלקטרוני עשוי לחתוך את שולי התמונה.</string>
+    <string name="broadcast_stabilization_checking">בודק את המצלמה שנבחרה…</string>
+    <string name="broadcast_stabilization_optical_active">ייצוב אופטי פעיל.</string>
+    <string name="broadcast_stabilization_electronic_active">ייצוב אלקטרוני פעיל; שולי התמונה עשויים להיחתך.</string>
+    <string name="broadcast_stabilization_unsupported">המצלמה שנבחרה אינה תומכת בייצוב.</string>
+    <string name="broadcast_stabilization_unavailable">לא ניתן לבדוק את התמיכה בייצוב של מצלמה זו.</string>
+</resources>

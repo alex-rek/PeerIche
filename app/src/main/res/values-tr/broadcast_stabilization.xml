@@ -1,0 +1,13 @@
+<resources>
+    <string name="broadcast_stabilization">Görüntü sabitleme</string>
+    <string name="broadcast_stabilization_off">Kapalı</string>
+    <string name="broadcast_stabilization_auto">Otomatik</string>
+    <string name="broadcast_stabilization_enable">Sabitlemeyi aç</string>
+    <string name="broadcast_stabilization_disable">Sabitlemeyi kapat</string>
+    <string name="broadcast_stabilization_hint">Varsa optik, yoksa elektronik sabitleme kullanılır. Elektronik sabitleme kenarları kırpabilir.</string>
+    <string name="broadcast_stabilization_checking">Seçili kamera denetleniyor…</string>
+    <string name="broadcast_stabilization_optical_active">Optik sabitleme etkin.</string>
+    <string name="broadcast_stabilization_electronic_active">Elektronik sabitleme etkin; kenarlar kırpılabilir.</string>
+    <string name="broadcast_stabilization_unsupported">Seçili kamera sabitlemeyi desteklemiyor.</string>
+    <string name="broadcast_stabilization_unavailable">Bu kameranın sabitleme desteği denetlenemedi.</string>
+</resources>

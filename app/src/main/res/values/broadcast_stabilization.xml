@@ -1,0 +1,13 @@
+<resources>
+    <string name="broadcast_stabilization">Stabilization</string>
+    <string name="broadcast_stabilization_off">Off</string>
+    <string name="broadcast_stabilization_auto">Automatic</string>
+    <string name="broadcast_stabilization_enable">Enable stabilization</string>
+    <string name="broadcast_stabilization_disable">Disable stabilization</string>
+    <string name="broadcast_stabilization_hint">Uses optical stabilization when available, otherwise electronic stabilization. Electronic stabilization may crop the edges.</string>
+    <string name="broadcast_stabilization_checking">Checking the selected camera…</string>
+    <string name="broadcast_stabilization_optical_active">Optical stabilization is active.</string>
+    <string name="broadcast_stabilization_electronic_active">Electronic stabilization is active; the edges may be cropped.</string>
+    <string name="broadcast_stabilization_unsupported">Stabilization is not supported by the selected camera.</string>
+    <string name="broadcast_stabilization_unavailable">Could not check stabilization support for this camera.</string>
+</resources>

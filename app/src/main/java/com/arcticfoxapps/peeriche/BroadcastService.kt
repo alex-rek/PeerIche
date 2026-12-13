@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.hardware.camera2.CaptureRequest
 import android.os.*
 import android.view.Surface
 import androidx.core.app.NotificationCompat
@@ -42,6 +45,7 @@ internal class BroadcastCoordinator(private val context: Context, private val ac
             com.pedro.encoder.utils.gl.AspectRatioMode.NONE else com.pedro.encoder.utils.gl.AspectRatioMode.Adjust)
     }
     private var generation = 0
+    private var stabilizationGeneration = 0
     private var preparation: Job? = null
     private var publication: Job? = null
     private var timeout: Job? = null
@@ -61,7 +65,8 @@ internal class BroadcastCoordinator(private val context: Context, private val ac
         if (accounts.state.value.activeId != account.id || accounts.state.value.active?.needsLogin != false) { stop("account_changed"); return }
         if (!permissionGranted()) { mutable.value = BroadcastState(accountId = account.id, options = options, error = "broadcast_permissions"); return }
         preparation?.cancel(); releaseEngine(); val token = ++generation
-        owner = account; mutable.value = BroadcastState(phase = "preparing", accountId = account.id, options = options.checked())
+        owner = account; mutable.value = BroadcastState(phase = "preparing", accountId = account.id, options = options.checked(),
+            stabilizationStatus = if (options.stabilization == "auto" && !options.cameraOff) "checking" else "off")
         preparation = scope.launch {
             try {
                 val image = preferences.slate(account)
@@ -118,6 +123,7 @@ internal class BroadcastCoordinator(private val context: Context, private val ac
         if (!stream.isOnPreview && state.value.phase in listOf("preview", "creating", "connecting", "live") && surfaceWidth > 0 && surfaceHeight > 0) {
             try { stream.startPreview(output, surfaceWidth, surfaceHeight) }
             catch (_: Exception) { stop("broadcast_camera") }
+            applyCameraStabilization()
             owner?.let { refreshLogo(it) }
         }
     }
@@ -137,7 +143,9 @@ internal class BroadcastCoordinator(private val context: Context, private val ac
         try {
             (stream.videoSource as? Camera2Source)?.switchCamera()
             val options = state.value.options.copy(front = !state.value.options.front)
-            mutable.value = state.value.copy(options = options, torch = false); saveOptions(options)
+            mutable.value = state.value.copy(options = options, torch = false,
+                stabilizationStatus = if (options.stabilization == "auto") "checking" else "off"); saveOptions(options)
+            applyCameraStabilization()
         } catch (_: Exception) { mutable.value = state.value.copy(error = "broadcast_camera_switch") }
     }
     fun mute() {
@@ -183,11 +191,13 @@ internal class BroadcastCoordinator(private val context: Context, private val ac
             val fallback = BroadcastSlateSource(slate ?: throw failure)
             stream.changeVideoSource(fallback)
             if (wasActive && !fallback.isRunning()) fallback.start(stream.getGlInterface().getSurfaceTexture())
-            mutable.value = state.value.copy(options = state.value.options.copy(cameraOff = true), torch = false)
+            mutable.value = state.value.copy(options = state.value.options.copy(cameraOff = true), torch = false, stabilizationStatus = "off")
             configurePreview(); throw AuthFailure("broadcast_camera_switch")
         }
         val options = state.value.options.copy(cameraOff = hidden)
-        mutable.value = state.value.copy(options = options, torch = false)
+        mutable.value = state.value.copy(options = options, torch = false,
+            stabilizationStatus = if (options.stabilization == "auto" && !hidden) "checking" else "off")
+        if (!hidden) applyCameraStabilization(source as? Camera2Source)
         if (persist) saveOptions(options)
         configurePreview(); owner?.let { refreshLogo(it) }; stream.requestKeyframe()
     }
@@ -224,6 +234,56 @@ internal class BroadcastCoordinator(private val context: Context, private val ac
             if (camera.isLanternEnabled()) camera.disableLantern() else camera.enableLantern()
             mutable.value = state.value.copy(torch = camera.isLanternEnabled())
         } catch (_: Exception) { mutable.value = state.value.copy(error = "broadcast_torch") }
+    }
+    fun stabilization(mode: String) {
+        if (mode !in listOf("off", "auto") || state.value.paused || state.value.switchingSource) return
+        val options = state.value.options.copy(stabilization = mode)
+        mutable.value = state.value.copy(options = options,
+            stabilizationStatus = if (mode == "auto" && !options.cameraOff) "checking" else "off")
+        saveOptions(options)
+        applyCameraStabilization()
+    }
+    private fun applyCameraStabilization(expected: Camera2Source? = engine?.videoSource as? Camera2Source) {
+        val token = generation
+        val request = ++stabilizationGeneration
+        val source = expected
+        if (source == null || state.value.options.cameraOff || state.value.options.stabilization != "auto") {
+            if (source?.isRunning() == true) {
+                runCatching { source.disableOpticalVideoStabilization() }
+                runCatching { source.disableVideoStabilization() }
+            }
+            if (token == generation) mutable.value = state.value.copy(stabilizationStatus = "off")
+            return
+        }
+        mutable.value = state.value.copy(stabilizationStatus = "checking")
+        scope.launch {
+            try {
+                withTimeout(5000) { while (token == generation && request == stabilizationGeneration && engine?.videoSource === source && !source.isRunning()) delay(50) }
+                if (token != generation || request != stabilizationGeneration || engine?.videoSource !== source) return@launch
+                val cameraId = source.getCurrentCameraId()?.takeIf { it.isNotBlank() }
+                if (cameraId == null) {
+                    mutable.value = state.value.copy(stabilizationStatus = "unavailable")
+                    return@launch
+                }
+                val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+                val characteristics = manager.getCameraCharacteristics(cameraId)
+                val opticalSupported = characteristics.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)
+                    ?.contains(CameraCharacteristics.LENS_OPTICAL_STABILIZATION_MODE_ON) == true
+                val electronicSupported = characteristics.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)
+                    ?.contains(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true
+                runCatching { source.disableOpticalVideoStabilization() }
+                runCatching { source.disableVideoStabilization() }
+                val status = when {
+                    opticalSupported && runCatching { source.enableOpticalVideoStabilization() }.getOrDefault(false) -> "optical"
+                    electronicSupported && runCatching { source.enableVideoStabilization() }.getOrDefault(false) -> "electronic"
+                    else -> "unsupported"
+                }
+                if (token == generation && request == stabilizationGeneration && engine?.videoSource === source) mutable.value = state.value.copy(stabilizationStatus = status)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) {
+                if (token == generation && request == stabilizationGeneration && engine?.videoSource === source) mutable.value = state.value.copy(stabilizationStatus = "unavailable")
+            }
+        }
     }
     fun refreshSlate(account: AccountSummary) {
         val token = generation
@@ -303,7 +363,7 @@ internal class BroadcastCoordinator(private val context: Context, private val ac
         generation++; sourceChange?.cancel(); preparation?.cancel(); publication?.cancel(); timeout?.cancel(); pending = null
         releaseEngine()
         mutable.value = state.value.copy(phase = if (reason == null) "stopped" else "error", error = reason, bitrate = 0, torch = false,
-            paused = false, switchingSource = false, options = beforePause ?: state.value.options)
+            paused = false, switchingSource = false, options = beforePause ?: state.value.options, stabilizationStatus = "off")
         beforePause = null
     }
     private fun releaseEngine() { sourceChange?.cancel(); logoUpdate?.cancel(); val previous = engine; engine = null; runCatching { previous?.release() }; slate = null }

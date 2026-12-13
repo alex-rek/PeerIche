@@ -1,0 +1,13 @@
+<resources>
+    <string name="broadcast_stabilization">Стабілізація</string>
+    <string name="broadcast_stabilization_off">Вимкнена</string>
+    <string name="broadcast_stabilization_auto">Автоматична</string>
+    <string name="broadcast_stabilization_enable">Увімкнути стабілізацію</string>
+    <string name="broadcast_stabilization_disable">Вимкнути стабілізацію</string>
+    <string name="broadcast_stabilization_hint">Використовується оптична стабілізація, якщо вона доступна, інакше — електронна. Електронна стабілізація може обрізати краї кадру.</string>
+    <string name="broadcast_stabilization_checking">Перевіряємо вибрану камеру…</string>
+    <string name="broadcast_stabilization_optical_active">Оптичну стабілізацію ввімкнено.</string>
+    <string name="broadcast_stabilization_electronic_active">Електронну стабілізацію ввімкнено; краї кадру можуть обрізатися.</string>
+    <string name="broadcast_stabilization_unsupported">Вибрана камера не підтримує стабілізацію.</string>
+    <string name="broadcast_stabilization_unavailable">Не вдалося перевірити підтримку стабілізації цією камерою.</string>
+</resources>

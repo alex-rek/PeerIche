@@ -56,6 +56,14 @@ internal fun creationModeIcon(mode: String) = when (mode) {
     "settings" -> Icons.Default.ManageAccounts
     else -> Icons.Default.Videocam
 }
+private fun stabilizationStatusString(status: String) = when (status) {
+    "checking" -> R.string.broadcast_stabilization_checking
+    "optical" -> R.string.broadcast_stabilization_optical_active
+    "electronic" -> R.string.broadcast_stabilization_electronic_active
+    "unsupported" -> R.string.broadcast_stabilization_unsupported
+    "unavailable" -> R.string.broadcast_stabilization_unavailable
+    else -> 0
+}
 
 @Composable internal fun CreatePage(initialLiveUuid: String? = null, onLiveConsumed: () -> Unit = {}, mode: String, onMode: (String) -> Unit, wide: Boolean, onClose: () -> Unit, onVideos: () -> Unit) {
     val context = LocalContext.current
@@ -268,6 +276,12 @@ internal fun creationModeIcon(mode: String) = when (mode) {
         }
         val controls: @Composable () -> Unit = {
             BroadcastControl(Icons.Default.Cameraswitch, uiText(R.string.ui_switch_camera_515854), expanded, enabled = allowed && !stream.options.cameraOff && !stream.paused && !stream.switchingSource) { controller.camera() }
+            val stabilizationEnabled = stream.options.stabilization == "auto"
+            BroadcastControl(if (stabilizationEnabled) Icons.Default.CenterFocusStrong else Icons.Default.CenterFocusWeak,
+                uiText(if (stabilizationEnabled) R.string.broadcast_stabilization_disable else R.string.broadcast_stabilization_enable), expanded,
+                enabled = allowed && !stream.paused && !stream.switchingSource) {
+                controller.stabilization(if (stabilizationEnabled) "off" else "auto")
+            }
             BroadcastControl(if (stream.options.muted) Icons.Default.MicOff else Icons.Default.Mic, uiText(if (stream.options.muted) R.string.ui_enable_microphone_79e3a9 else R.string.ui_mute_microphone_877493), expanded, allowed && !stream.paused && !stream.switchingSource) { controller.mute() }
             BroadcastControl(if (stream.options.cameraOff) Icons.Default.VideocamOff else Icons.Default.Videocam, uiText(if (stream.options.cameraOff) R.string.ui_enable_camera_3b9a3f else R.string.ui_hide_camera_0122c1), expanded, allowed && !stream.paused && !stream.switchingSource) { controller.hideCamera() }
             BroadcastControl(Icons.Default.ScreenRotation, uiText(R.string.ui_orientation_ae6af6) + if (stream.options.portrait) uiText(R.string.ui_portrait_c5160e) else uiText(R.string.ui_landscape_69a703), expanded, allowed) { controller.orientation() }
@@ -289,6 +303,10 @@ internal fun creationModeIcon(mode: String) = when (mode) {
                     Text(if (stream.phase == "live") "● LIVE · ${elapsed / 60}:${(elapsed % 60).toString().padStart(2, '0')} · ${stream.bitrate / 1000} kb/s"
                         else if (stream.phase == "creating") uiText(R.string.ui_preparing_live_adb70d) else if (stream.phase == "connecting") uiText(R.string.ui_connecting_6da59b)
                         else uiText(R.string.ui_preview_not_live_b602f3), color = if (stream.phase == "live") Color(0xFFFF8A70) else Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                    val stabilizationStatusText = if (stream.options.stabilization == "auto") stabilizationStatusString(stream.stabilizationStatus) else 0
+                    if (stabilizationStatusText != 0) Text(uiText(stabilizationStatusText),
+                        color = if (stream.stabilizationStatus in listOf("unsupported", "unavailable")) Color(0xFFFFC0A8) else Color.LightGray,
+                        style = MaterialTheme.typography.bodySmall)
                 }
                 IconButton(enabled = !stream.busy, onClick = { details = true }) { Icon(Icons.Default.Edit, uiText(R.string.ui_title_and_visibility_b072fd), tint = Color.White) }
             }
@@ -456,6 +474,16 @@ internal fun creationModeIcon(mode: String) = when (mode) {
         OptionPicker(uiText(R.string.ui_quality_ca3d7b), "${options.resolution}p", listOf(480, 720, 1080), { "${it}p" }, enabled = !stream.busy) { options = options.copy(resolution = it); preferences.save(owner.id, options) }
         OptionPicker(uiText(R.string.ui_frame_rate_3345f0), "${options.fps} fps", listOf(24, 30), { "$it fps" }, enabled = !stream.busy) { options = options.copy(fps = it); preferences.save(owner.id, options) }
         OptionPicker(uiText(R.string.ui_bitrate_654ba4), "${options.bitrate / 1000} kb/s", listOf(500_000, 1_000_000, 2_000_000, 4_000_000, 6_000_000), { "${it / 1000} kb/s" }, enabled = !stream.busy) { options = options.copy(bitrate = it); preferences.save(owner.id, options) }
+        SettingsChoice(uiText(R.string.broadcast_stabilization), options.stabilization, listOf(
+            "off" to uiText(R.string.broadcast_stabilization_off), "auto" to uiText(R.string.broadcast_stabilization_auto)), enabled = !stream.busy) {
+            options = options.copy(stabilization = it); preferences.save(owner.id, options); controller.stabilization(it)
+        }
+        Text(uiText(R.string.broadcast_stabilization_hint), style = MaterialTheme.typography.bodySmall)
+        if (options.stabilization == "auto" && stream.accountId == owner.id && stream.options.stabilization == "auto") {
+            val statusText = stabilizationStatusString(stream.stabilizationStatus)
+            if (statusText != 0) Text(uiText(statusText), style = MaterialTheme.typography.bodySmall,
+                color = if (stream.stabilizationStatus in listOf("unsupported", "unavailable")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Text(uiText(R.string.ui_image_when_camera_is_off_e4eb6f), style = MaterialTheme.typography.titleMedium)
         Text(if (customImage) uiText(R.string.ui_custom_image_selected_5d7182) else uiText(R.string.ui_account_avatar_or_user_initials_a1dfdc))
         OutlinedButton(onClick = { imagePicker.launch("image/*") }) { Text(uiText(R.string.ui_choose_image_4cd057)) }

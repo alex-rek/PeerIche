@@ -141,9 +141,9 @@ import java.util.Locale
     SettingsRow(title, summary, onClick = { onChange(!checked) }) { Switch(checked, onCheckedChange = onChange) }
 }
 
-@Composable internal fun SettingsChoice(title: String, value: String, choices: List<Pair<String, String>>, onChange: (String) -> Unit) {
+@Composable internal fun SettingsChoice(title: String, value: String, choices: List<Pair<String, String>>, enabled: Boolean = true, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    SettingsRow(title, choices.firstOrNull { it.first == value }?.second ?: value, onClick = { open = true })
+    SettingsRow(title, choices.firstOrNull { it.first == value }?.second ?: value, onClick = if (enabled) ({ open = true }) else null)
     if (open) OptionPicker(title, value, choices, onDismiss = { open = false }) { onChange(it); open = false }
 }
 

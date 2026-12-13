@@ -1,0 +1,13 @@
+<resources>
+    <string name="broadcast_stabilization">Estabilização</string>
+    <string name="broadcast_stabilization_off">Desativada</string>
+    <string name="broadcast_stabilization_auto">Automática</string>
+    <string name="broadcast_stabilization_enable">Ativar estabilização</string>
+    <string name="broadcast_stabilization_disable">Desativar estabilização</string>
+    <string name="broadcast_stabilization_hint">Usa a estabilização óptica quando disponível; caso contrário, usa a eletrônica. A estabilização eletrônica pode cortar as bordas.</string>
+    <string name="broadcast_stabilization_checking">Verificando a câmera selecionada…</string>
+    <string name="broadcast_stabilization_optical_active">A estabilização óptica está ativa.</string>
+    <string name="broadcast_stabilization_electronic_active">A estabilização eletrônica está ativa; as bordas podem ser cortadas.</string>
+    <string name="broadcast_stabilization_unsupported">A câmera selecionada não oferece estabilização.</string>
+    <string name="broadcast_stabilization_unavailable">Não foi possível verificar a estabilização desta câmera.</string>
+</resources>

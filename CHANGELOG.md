@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.34
+
+- Added optional camera stabilization for live broadcasts, with per-camera support detection and a quick toggle in the camera controls.
+- Automatic mode prefers optical stabilization and falls back to electronic stabilization when available; the app reports the selected camera's status.
+
 ## 0.1.0 — Initial independent project
 
 - Created the PeerIche Android application with its own package ID and resources.

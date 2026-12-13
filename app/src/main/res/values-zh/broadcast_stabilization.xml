@@ -1,0 +1,13 @@
+<resources>
+    <string name="broadcast_stabilization">视频防抖</string>
+    <string name="broadcast_stabilization_off">关闭</string>
+    <string name="broadcast_stabilization_auto">自动</string>
+    <string name="broadcast_stabilization_enable">开启防抖</string>
+    <string name="broadcast_stabilization_disable">关闭防抖</string>
+    <string name="broadcast_stabilization_hint">优先使用可用的光学防抖，否则使用电子防抖。电子防抖可能会裁切画面边缘。</string>
+    <string name="broadcast_stabilization_checking">正在检查所选摄像头…</string>
+    <string name="broadcast_stabilization_optical_active">光学防抖已启用。</string>
+    <string name="broadcast_stabilization_electronic_active">电子防抖已启用；画面边缘可能被裁切。</string>
+    <string name="broadcast_stabilization_unsupported">所选摄像头不支持防抖。</string>
+    <string name="broadcast_stabilization_unavailable">无法检查此摄像头的防抖支持情况。</string>
+</resources>
